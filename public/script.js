@@ -290,8 +290,8 @@ const about = $('about'), manifesto = $('manifesto');
 manifesto.innerHTML = manifesto.textContent.trim().split(/\s+/).map(w => `<span>${w}</span>`).join(' ');
 const words = [...manifesto.children];
 const drawWords = () => {
-  const lit = clamp(progress(about) * 1.25) * words.length;
-  words.forEach((w, i) => { w.style.opacity = clamp(lit - i, 0.14, 1); });
+  const lit = clamp(progress(about) * 1.8 + 0.15) * words.length;
+  words.forEach((w, i) => { w.style.opacity = clamp(lit - i, 0.26, 1); });
 };
 
 // ---------- Services: show the screen that matches the active service ----------
