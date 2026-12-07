@@ -13,7 +13,7 @@ const themeBtn = $('theme');
 const setTheme = theme => {
   root.dataset.theme = theme;
   $('favicon').href = `img/favicon-${theme}.svg`;
-  $('themeColor').content = theme === 'dark' ? '#03050b' : '#f7f9fd';
+  $('themeColor').content = theme === 'dark' ? '#03050b' : '#ffffff';
   themeBtn.setAttribute('aria-label', `Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`);
 };
 setTheme(root.dataset.theme);
@@ -110,7 +110,6 @@ const fit = canvas => {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   return { ctx, w, h };
 };
-const SPARKS = ['#6a5cf0', '#12ace0', '#2a6cf0', '#c06ae0'];
 // Fixed pseudo-random numbers so the scenes look the same on every visit
 let seed = 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -145,7 +144,7 @@ const chip = (ctx, text, x, y, done, alpha, size) => {
   ctx.fillStyle = done ? '#5bb8e8' : day() ? '#ffffff' : 'rgba(13, 22, 40, .88)';
   ctx.strokeStyle = done ? '#5bb8e8' : day() ? 'rgba(20, 40, 75, .25)' : 'rgba(190, 228, 252, .45)';
   ctx.lineWidth = 1;
-  if (day()) { ctx.shadowColor = 'rgba(52, 70, 170, .32)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 7; }
+  if (day()) { ctx.shadowColor = 'rgba(20, 40, 75, .16)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 7; }
   ctx.beginPath(); ctx.roundRect(x - cw / 2, y - ch / 2, cw, ch, ch / 2); ctx.fill();
   ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
   ctx.stroke();
@@ -162,82 +161,51 @@ addEventListener('pointermove', e => {
   pointer.y = e.clientY / innerHeight - 0.5;
 }, { passive: true });
 
-const drawHole = (dt, first) => {
-  const p = still ? 0 : progress(home);
-  const { ctx, w, h } = fit(hole);
-  const light = day();
-  const blend = light ? 'source-over' : 'lighter';   // adding light only shows on dark
-  // Fading the last frame instead of wiping it makes the motion trails
-  ctx.globalCompositeOperation = light ? 'destination-out' : 'source-over';
-  ctx.fillStyle = light ? `rgba(0, 0, 0, ${first ? 1 : 0.5})` : first ? '#03050b' : 'rgba(3, 5, 11, .42)';
-  ctx.fillRect(0, 0, w, h);
-  ctx.globalCompositeOperation = 'source-over';
-
-  const k = ease(p);
-  const wide = w > 960;
-  const cx = lerp(wide ? w * 0.69 : w * 0.5, w * 0.5, k) + pointer.x * 18;
-  const cy = lerp(wide ? h * 0.52 : h * 0.29, h * 0.5, k) + pointer.y * 12;
-  const R = Math.min(w, h) * (wide ? 0.135 : 0.15) * (1 + k * k * 5);
-
+// Night: the particle disk of a black hole
+const drawDisk = (ctx, w, h, cx, cy, R, k, dt) => {
   ctx.fillStyle = '#fff';
-  stars.forEach((s, i) => {
+  stars.forEach(s => {
     const dx = (s.x * w - cx) * (1 + k * s.z), dy = (s.y * h - cy) * (1 + k * s.z);
     ctx.globalAlpha = 0.2 + s.z * 0.6;
-    if (light) ctx.fillStyle = SPARKS[i % SPARKS.length];
-    const size = light ? 1.4 + s.z * 1.8 : 1.2;
-    ctx.fillRect(cx + dx, cy + dy, size, size);
+    ctx.fillRect(cx + dx, cy + dy, 1.2, 1.2);
   });
   ctx.globalAlpha = 1;
 
   const glow = ctx.createRadialGradient(cx, cy, R * 0.9, cx, cy, R * 3);
-  glow.addColorStop(0, light ? 'rgba(92, 96, 244, .34)' : 'rgba(91, 184, 232, .10)');
-  if (light) glow.addColorStop(0.45, 'rgba(34, 184, 230, .17)');
+  glow.addColorStop(0, 'rgba(91, 184, 232, .10)');
   glow.addColorStop(1, 'rgba(91, 184, 232, 0)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, w, h);
-  // By day, two orbits with a signal running round each
-  if (light) [[2.15, 0.62, -0.5, 0.5, '#6a5cf0'], [2.75, 0.5, 0.38, -0.34, '#14b0e0']].forEach(([rx, ry, lean, speed, color]) => {
-    ctx.strokeStyle = color; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.35;
-    ctx.beginPath(); ctx.ellipse(cx, cy, R * rx, R * ry, lean, 0, Math.PI * 2); ctx.stroke();
-    const a = performance.now() / 1000 * speed;
-    const ox = Math.cos(a) * R * rx, oy = Math.sin(a) * R * ry;
-    ctx.globalAlpha = 1; ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 14;
-    ctx.beginPath(); ctx.arc(cx + ox * Math.cos(lean) - oy * Math.sin(lean), cy + ox * Math.sin(lean) + oy * Math.cos(lean), 4.5, 0, Math.PI * 2); ctx.fill();
-    ctx.shadowBlur = 0;
-  });
 
   const tilt = -0.09, cos = Math.cos(tilt), sin = Math.sin(tilt);
   const dot = (x, y, size, color, alpha) => {
     ctx.globalAlpha = alpha;
     ctx.fillStyle = color;
-    const grain = light ? size * 1.3 : size;
-    ctx.fillRect(cx + x * cos - y * sin, cy + x * sin + y * cos, grain, grain);
+    ctx.fillRect(cx + x * cos - y * sin, cy + x * sin + y * cos, size, size);
   };
   // Soft streaks of light under the particles so the disk reads as one glowing band
   const streaks = (from, to, lensed) => {
-    ctx.globalCompositeOperation = blend;
+    ctx.globalCompositeOperation = 'lighter';
     ctx.lineWidth = Math.max(R * 0.07, 2);
     for (let n = 0; n < 12; n++) {
       const r = R * (1.4 + n * 0.17);
-      ctx.strokeStyle = `rgba(${light ? (n < 4 ? '72, 76, 232' : n < 8 ? '37, 140, 236' : '150, 96, 238') : n < 4 ? '205, 235, 255' : '91, 184, 232'}, ${0.11 - n * 0.0075})`;
+      ctx.strokeStyle = `rgba(${n < 4 ? '205, 235, 255' : '91, 184, 232'}, ${0.11 - n * 0.0075})`;
       ctx.beginPath(); ctx.ellipse(cx, cy, r, r * 0.17, tilt, from, to); ctx.stroke();
     }
     if (!lensed) return;
     for (let n = 0; n < 6; n++) {
-      ctx.strokeStyle = `rgba(${light ? '106, 92, 240' : '190, 228, 252'}, ${0.16 - n * 0.024})`;
+      ctx.strokeStyle = `rgba(190, 228, 252, ${0.16 - n * 0.024})`;
       ctx.beginPath(); ctx.arc(cx, cy, R * (1.08 + n * 0.075), Math.PI + tilt, Math.PI * 2 + tilt); ctx.stroke();
     }
   };
   streaks(Math.PI, Math.PI * 2, true);   // far side and the bent light above
   const front = [];
-  ctx.globalCompositeOperation = blend;
+  ctx.globalCompositeOperation = 'lighter';
   disk.forEach(d => {
     d.a += d.s * dt;
     const x = Math.cos(d.a) * d.r * R, z = Math.sin(d.a) * d.r;
     const y = (z * 0.17 + d.wob) * R;
-    const color = light
-      ? (d.r < 1.9 ? '#3538c4' : d.r < 2.7 ? '#2a6cf0' : d.wob > 0.022 ? '#9a5cf0' : '#12ace0')
-      : d.r < 1.9 ? '#ffffff' : d.r < 2.7 ? '#bfe6fb' : '#5bb8e8';
+    const color = d.r < 1.9 ? '#ffffff' : d.r < 2.7 ? '#bfe6fb' : '#5bb8e8';
     const alpha = clamp(1.15 - (d.r - 1.35) / 2.9, 0.15, 0.9);
     if (z >= 0) { front.push([x, y, d.size, color, alpha]); return; }
     dot(x, y, d.size, color, alpha * 0.55);
@@ -252,35 +220,85 @@ const drawHole = (dt, first) => {
 
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
-  let core = '#000', rim = 'rgba(220, 242, 255, .85)';
-  if (light) {
-    core = ctx.createRadialGradient(cx - R * 0.38, cy - R * 0.45, R * 0.05, cx, cy, R);
-    core.addColorStop(0, '#5b78f0'); core.addColorStop(0.45, '#2a3c9c'); core.addColorStop(1, '#111c46');
-    rim = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
-    rim.addColorStop(0, '#9a5cf0'); rim.addColorStop(0.5, '#5bb8e8'); rim.addColorStop(1, '#12ace0');
-    ctx.shadowColor = 'rgba(48, 52, 170, .45)'; ctx.shadowBlur = 46; ctx.shadowOffsetY = 22;
-  }
-  ctx.fillStyle = core;
+  ctx.fillStyle = '#000';
   ctx.beginPath(); ctx.arc(cx, cy, R * 0.98, 0, Math.PI * 2); ctx.fill();
-  ctx.shadowOffsetY = 0;
-  ctx.strokeStyle = rim;
-  ctx.lineWidth = Math.max(R * (light ? 0.045 : 0.016), 1);
-  ctx.shadowColor = light ? '#6a7cf4' : '#5bb8e8'; ctx.shadowBlur = 22;
+  ctx.strokeStyle = 'rgba(220, 242, 255, .85)';
+  ctx.lineWidth = Math.max(R * 0.016, 1);
+  ctx.shadowColor = '#5bb8e8'; ctx.shadowBlur = 22;
   ctx.beginPath(); ctx.arc(cx, cy, R * 1.01, 0, Math.PI * 2); ctx.stroke();
   ctx.shadowBlur = 0;
 
-  ctx.globalAlpha = 1;
   streaks(0, Math.PI, false);            // near side passes in front of the hole
   front.forEach(f => dot(...f));
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
+};
+
+// Day: a navy core inside flat rings, clean lines on white
+const TILT = -0.13, SQUASH = 0.3;
+const RINGS = [[1.58, 1.74, '#5bb8e8'], [1.84, 1.86, '#1f6fd0'], [2.06, 2.52, 'rgba(91, 184, 232, .13)'], [2.52, 2.535, '#bcd3ee'], [2.96, 2.97, '#dbe5f2']];
+// A point on a ring of radius r
+const orbit = (cx, cy, r, a) => {
+  const x = Math.cos(a) * r, y = Math.sin(a) * r * SQUASH;
+  return [cx + x * Math.cos(TILT) - y * Math.sin(TILT), cy + x * Math.sin(TILT) + y * Math.cos(TILT)];
+};
+let turned = 0;
+const drawRings = (ctx, cx, cy, R, dt) => {
+  turned += dt;
+  const half = (from, to) => RINGS.forEach(([inner, outer, color]) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, R * outer, R * outer * SQUASH, TILT, from, to);
+    ctx.ellipse(cx, cy, R * inner, R * inner * SQUASH, TILT, to, from, true);
+    ctx.closePath(); ctx.fill();
+  });
+  // Signals running round: only those on the asked side
+  const signals = near => [[1.66, 0.7, '#14284b'], [1.85, -0.45, '#1f6fd0'], [2.53, 0.3, '#1f6fd0'], [2.965, -0.22, '#5bb8e8']].forEach(([r, speed, color], n) => {
+    for (let i = 0; i < 2; i++) {
+      const a = turned * speed + n * 1.7 + i * Math.PI;
+      if ((Math.sin(a) >= 0) !== near) continue;
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(...orbit(cx, cy, R * r, a), Math.max(R * 0.04, 2.5), 0, Math.PI * 2); ctx.fill();
+    }
+  });
+
+  half(Math.PI, Math.PI * 2);
+  signals(false);
+  const core = ctx.createLinearGradient(cx, cy - R, cx, cy + R);
+  core.addColorStop(0, '#1d3866'); core.addColorStop(1, '#0f1f3d');
+  ctx.fillStyle = core;
+  ctx.shadowColor = 'rgba(20, 40, 75, .28)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 18;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  half(0, Math.PI);
+  signals(true);
+};
+
+const drawHole = (dt, first) => {
+  const p = still ? 0 : progress(home);
+  const { ctx, w, h } = fit(hole);
+  const light = day();
+  if (light) ctx.clearRect(0, 0, w, h);
+  else {
+    ctx.fillStyle = first ? '#03050b' : 'rgba(3, 5, 11, .42)';   // leftover light makes motion trails
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  const k = ease(p);
+  const wide = w > 960;
+  const cx = lerp(wide ? w * 0.69 : w * 0.5, w * 0.5, k) + pointer.x * 18;
+  const cy = lerp(wide ? h * 0.52 : h * 0.29, h * (light ? 0.43 : 0.5), k) + pointer.y * 12;
+  const R = Math.min(w, h) * (wide ? 0.135 : 0.15) * (1 + k * k * (light ? 1.5 : 5));
+
+  flare = Math.max(flare - dt * 1.5, 0);
+  if (light) drawRings(ctx, cx, cy, R, dt);
+  else drawDisk(ctx, w, h, cx, cy, R, k, dt);
 
   // The Hartwell mark sits in the middle as the AI
-  flare = Math.max(flare - dt * 1.5, 0);
   if (mark.complete && mark.naturalWidth) {
     const mh = R * 0.92 * (1 + flare * 0.1), mw = mh * 164 / 186;
     ctx.shadowColor = '#5bb8e8';
-    ctx.shadowBlur = 14 + flare * 36;
+    ctx.shadowBlur = light ? flare * 30 : 14 + flare * 36;
     ctx.drawImage(mark, cx - mw / 2, cy - mh / 2, mw, mh);
     ctx.shadowBlur = 0;
   }
@@ -298,8 +316,7 @@ const drawHole = (dt, first) => {
       results.push({ text: job.to, age: 0, side: swallowed % 2 ? -1 : 1 });
     }
     const depth = Math.sin(job.a);
-    const x = cx + Math.cos(job.a) * job.r * R;
-    const y = cy + depth * job.r * R * 0.4;
+    const [x, y] = light ? orbit(cx, cy, job.r * R, job.a) : [cx + Math.cos(job.a) * job.r * R, cy + depth * job.r * R * 0.4];
     // Shrink and fade as it is pulled in; hide while it passes behind the hole
     const near = clamp((job.r - 0.75) / 0.6);
     const behind = depth < 0 && Math.hypot(x - cx, y - cy) < R * 1.2;
@@ -337,8 +354,7 @@ const drawWords = () => {
 const TAU = Math.PI * 2;
 const SKY = [91, 184, 232], NAVY = [38, 68, 122], SLATE = [30, 42, 68], PAPER = [238, 242, 248], DEEP = [20, 29, 50];
 const LIGHT = [0.38, 0.84, 0.39];
-const DAY_TONES = new Map([[NAVY, [62, 88, 226]], [SKY, [54, 196, 240]], [SLATE, [196, 206, 252]], [DEEP, [208, 216, 255]], [PAPER, [252, 253, 255]]]);
-const VIOLET = [134, 88, 240];
+const DAY_TONES = new Map([[NAVY, [36, 70, 132]], [SLATE, [214, 224, 240]], [DEEP, [228, 235, 246]], [PAPER, [252, 253, 255]]]);
 const FACES = [
   [[0, 1, 0], [[0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1]]],
   [[0, -1, 0], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]],
@@ -363,12 +379,10 @@ const makeScene = (ctx, { yaw, pitch, scale, cx, cy, at = [0, 0, 0] }) => {
   // x and z are the centre of the box, y is its bottom
   const box = (x, y, z, w, h, d, base, layer = 1, glow = 0) => {
     const bright = day();
-    const tone = (bright && DAY_TONES.get(base)) || base;
+    const color = (bright && DAY_TONES.get(base)) || base;
     FACES.forEach(([n, corners]) => {
       if (turn(...n)[2] <= 0.001) return;
       const pts = corners.map(([i, j, k]) => project(x + (i - 0.5) * w, y + j * h, z + (k - 0.5) * d));
-      // By day the side faces pick up violet, like light from a second window
-      const color = bright && n[0] && base !== PAPER ? tone.map((c, i) => lerp(c, VIOLET[i], 0.34)) : tone;
       const lit = glow || (bright ? 0.76 : 0.5) + (bright ? 0.3 : 0.55) * Math.max(n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2], 0);
       list.push({ layer, pts, depth: pts.reduce((s, p) => s + p[2], 0) / 4, fill: `rgb(${color.map(c => Math.min(Math.round(c * lit), 255)).join()})` });
     });
@@ -388,7 +402,7 @@ const makeScene = (ctx, { yaw, pitch, scale, cx, cy, at = [0, 0, 0] }) => {
       }
       ctx.closePath();
       ctx.fillStyle = f.fill; ctx.fill();
-      ctx.strokeStyle = day() ? 'rgba(255, 255, 255, .65)' : 'rgba(190, 226, 252, .22)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.strokeStyle = day() ? 'rgba(20, 40, 75, .14)' : 'rgba(190, 226, 252, .22)'; ctx.lineWidth = 1; ctx.stroke();
     });
     list.length = 0;
   };
@@ -439,7 +453,7 @@ const drawStory = dt => {
   });
 
   const light = day();
-  const road = light ? [198, 207, 250] : SLATE;
+  const road = light ? [214, 224, 240] : SLATE;
   // Belts
   s.box(-3.25, -0.4, 0, 12.5, 0.4, 2.2, road, 0);
   s.box(3.4, -0.4, 0, 0.9, 0.4, 8.2, road, 0);
@@ -605,7 +619,7 @@ const drawHub = dt => {
       const t = (hum * 0.5 + i * 0.17) % 1;
       s.box(st.x * t, -0.4, st.z * t, 0.35, 0.22, 0.35, day() ? NAVY : PAPER, 0, 1);
     }
-    s.box(st.x, -0.5, st.z, 1.9, 0.4, 1.9, day() ? [198, 207, 250] : SLATE);
+    s.box(st.x, -0.5, st.z, 1.9, 0.4, 1.9, day() ? [214, 224, 240] : SLATE);
     const rise = 0.4 + ease(st.on) * 1.1;
     s.box(st.x, -0.1, st.z, 1.2, rise, 1.2, st.on > 0.9 ? SKY : NAVY, 2);
   });
@@ -736,8 +750,7 @@ const fadeEdges = () => SCENES.forEach(([section, canvas]) => {
   const enter = clamp(1 - r.top / (innerHeight * 0.6));
   let leave = clamp((r.bottom / innerHeight - 0.4) / 0.6);
   if (section === home) leave *= clamp((1 - progress(home)) / 0.16);   // the hole has gone dark before the page moves on
-  const hidden = section === warp && day() ? 1 - flash.style.opacity : 1;
-  canvas.style.opacity = ease(Math.min(enter, leave)) * hidden;
+  canvas.style.opacity = ease(Math.min(enter, leave));
 });
 
 // ---------- Run: each scene only draws while it is on screen ----------
