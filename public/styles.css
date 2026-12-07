@@ -260,6 +260,28 @@ footer .only-light { display: none; }
 :root[data-theme="light"] .project { box-shadow: 0 24px 60px rgba(20, 40, 75, .14); }
 :root[data-theme="light"] .chips button[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
 
+/* Day detail: a faint blueprint grid behind everything, and bordered cards */
+:root[data-theme="light"] body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image: linear-gradient(rgba(31, 111, 208, .08) 1px, transparent 1px), linear-gradient(90deg, rgba(31, 111, 208, .08) 1px, transparent 1px);
+  background-size: 56px 56px; }
+:root[data-theme="light"] .space, :root[data-theme="light"] .story, :root[data-theme="light"] .services, :root[data-theme="light"] .warp, :root[data-theme="light"] .contact { background: transparent; }
+:root[data-theme="light"] .flash { background: linear-gradient(rgba(31, 111, 208, .08) 1px, transparent 1px) fixed 0 0 / 56px 56px, linear-gradient(90deg, rgba(31, 111, 208, .08) 1px, transparent 1px) fixed 0 0 / 56px 56px, var(--bg); }
+:root[data-theme="light"] .steps { gap: 20px; }
+:root[data-theme="light"] .steps li { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 28px 22px 22px; box-shadow: 0 12px 30px rgba(20, 40, 75, .07); }
+:root[data-theme="light"] .steps li::before { left: -1px; right: -1px; top: -1px; width: auto; height: 3px; border-radius: 14px 14px 0 0; background: #1f6fd0; }
+:root[data-theme="light"] .steps li::after { left: 22px; background: #fff; border-color: #1f6fd0; }
+:root[data-theme="light"] .steps span { -webkit-text-stroke-color: #1f6fd0; margin-bottom: 18px; }
+:root[data-theme="light"].cine .list li { padding-inline: 16px; }
+:root[data-theme="light"].cine .list li.on { background: #fff; border-top-color: #1f6fd0; box-shadow: inset 3px 0 0 #1f6fd0, 0 12px 30px rgba(20, 40, 75, .09); }
+:root[data-theme="light"] .tabs button[aria-pressed="true"] { background: #fff; border-top-color: #1f6fd0; }
+:root[data-theme="light"] form { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 24px; box-shadow: 0 20px 46px rgba(20, 40, 75, .09); }
+:root[data-theme="light"] .chips button, :root[data-theme="light"] .reach { background: #fff; }
+:root[data-theme="light"] .reach { padding-inline: 16px; border: 1px solid var(--line); border-radius: 14px; }
+:root[data-theme="light"] .reach li:last-child { border-bottom: 0; }
+@media (min-width: 961px) {
+  :root[data-theme="light"] #floor, :root[data-theme="light"] #orb, :root[data-theme="light"] #hub { filter: drop-shadow(0 14px 14px rgba(20, 40, 75, .15)); }
+}
+
 .js .reveal { opacity: 0; transform: translateY(26px); transition: opacity .6s, transform .6s; }
 .js .reveal.in { opacity: 1; transform: none; }
 

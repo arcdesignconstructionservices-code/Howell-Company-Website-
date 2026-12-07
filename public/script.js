@@ -140,7 +140,8 @@ const chip = (ctx, text, x, y, done, alpha, size) => {
   ctx.globalAlpha = alpha;
   ctx.font = `600 ${size}px Inter, system-ui, sans-serif`;
   const label = done ? `✓  ${text}` : text;
-  const cw = ctx.measureText(label).width + size * 2, ch = size * 2.5;
+  const dotted = day() && !done;
+  const cw = ctx.measureText(label).width + size * (dotted ? 3.1 : 2), ch = size * 2.5;
   ctx.fillStyle = done ? '#5bb8e8' : day() ? '#ffffff' : 'rgba(13, 22, 40, .88)';
   ctx.strokeStyle = done ? '#5bb8e8' : day() ? 'rgba(20, 40, 75, .25)' : 'rgba(190, 228, 252, .45)';
   ctx.lineWidth = 1;
@@ -151,7 +152,11 @@ const chip = (ctx, text, x, y, done, alpha, size) => {
   ctx.fillStyle = done ? '#04101f' : day() ? '#14284b' : '#fff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(label, x, y + 0.5);
+  ctx.fillText(label, x + (dotted ? size * 0.55 : 0), y + 0.5);
+  if (dotted) {
+    ctx.fillStyle = '#5bb8e8';
+    ctx.beginPath(); ctx.arc(x - cw / 2 + size * 1.15, y, size * 0.3, 0, Math.PI * 2); ctx.fill();
+  }
   ctx.globalAlpha = 1;
 };
 
@@ -242,6 +247,61 @@ const orbit = (cx, cy, r, a) => {
   const x = Math.cos(a) * r, y = Math.sin(a) * r * SQUASH;
   return [cx + x * Math.cos(TILT) - y * Math.sin(TILT), cy + x * Math.sin(TILT) + y * Math.cos(TILT)];
 };
+// Circuit lines running out from the core, in core radii
+const TRACES = [
+  [[-1, -0.55], [-1.75, -1.3], [-2.9, -1.3]], [[-1, 0.6], [-1.6, 1.2], [-3.2, 1.2]],
+  [[1, -0.55], [1.75, -1.3], [3.1, -1.3]], [[1, 0.6], [1.6, 1.2], [2.9, 1.2]],
+  [[-0.35, -1.05], [-0.35, -1.7], [-1.3, -2.45]], [[0.4, -1.05], [0.4, -1.55], [1.25, -2.4]],
+];
+const drawTraces = (ctx, cx, cy, R) => {
+  TRACES.forEach((line, n) => {
+    const pts = line.map(([x, y]) => [cx + x * R, cy + y * R]);
+    ctx.strokeStyle = '#c3d7ee'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p))); ctx.stroke();
+    const end = pts[pts.length - 1];
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1f6fd0'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(...end, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // A pulse travels in on half the lines and out on the rest
+    let t = (turned * 0.35 + n * 0.23) % 1;
+    if (n % 2) t = 1 - t;
+    const seg = Math.min(Math.floor((1 - t) * 2), 1), f = (1 - t) * 2 - seg;
+    ctx.fillStyle = '#1f6fd0';
+    ctx.beginPath(); ctx.arc(lerp(pts[seg][0], pts[seg + 1][0], f), lerp(pts[seg][1], pts[seg + 1][1], f), 2.8, 0, Math.PI * 2); ctx.fill();
+  });
+};
+const drawDial = (ctx, cx, cy, R) => {
+  ctx.strokeStyle = '#9fbbe0'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let i = 0; i < 90; i++) {
+    const a = i / 90 * Math.PI * 2 + turned * 0.08;
+    const out = i % 5 ? 1.17 : 1.23;
+    ctx.moveTo(cx + Math.cos(a) * R * 1.11, cy + Math.sin(a) * R * 1.11);
+    ctx.lineTo(cx + Math.cos(a) * R * out, cy + Math.sin(a) * R * out);
+  }
+  ctx.stroke();
+  [[1.32, 0.4, 1.5, '#1f6fd0', 3], [1.32, 3.3, 0.8, '#5bb8e8', 3], [1.42, 2, 2.2, '#c3d7ee', 1]].forEach(([r, from, length, color, width], n) => {
+    const a = from + turned * (n % 2 ? -0.35 : 0.25);
+    ctx.strokeStyle = color; ctx.lineWidth = width;
+    ctx.beginPath(); ctx.arc(cx, cy, R * r, a, a + length); ctx.stroke();
+  });
+};
+// What happens to every task, named under the core
+const drawSteps = (ctx, cx, cy, R, alpha) => {
+  ctx.globalAlpha = alpha;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  [[-1.75, 'READ', 'what arrived'], [0, 'SORT', 'where it goes'], [1.75, 'SEND', 'the finished work']].forEach(([x, name, note], i) => {
+    const px = cx + x * R, py = cy + R * 1.95;
+    ctx.strokeStyle = '#c3d7ee'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(cx + x * R * 0.35, cy + R * 1.46); ctx.lineTo(px, py - 16); ctx.stroke();
+    ctx.fillStyle = '#14284b';
+    ctx.beginPath(); ctx.arc(px, py - 16, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = '700 11px Inter, system-ui, sans-serif'; ctx.fillText(i + 1, px, py - 15.5);
+    ctx.fillStyle = '#14284b'; ctx.font = '700 12px Inter, system-ui, sans-serif'; ctx.fillText(name, px, py + 8);
+    ctx.fillStyle = '#55678a'; ctx.font = '500 11px Inter, system-ui, sans-serif'; ctx.fillText(note, px, py + 24);
+  });
+  ctx.globalAlpha = 1;
+};
+
 let turned = 0;
 const drawRings = (ctx, cx, cy, R, dt) => {
   turned += dt;
@@ -262,6 +322,7 @@ const drawRings = (ctx, cx, cy, R, dt) => {
     }
   });
 
+  drawTraces(ctx, cx, cy, R);
   half(Math.PI, Math.PI * 2);
   signals(false);
   const core = ctx.createLinearGradient(cx, cy - R, cx, cy + R);
@@ -270,6 +331,7 @@ const drawRings = (ctx, cx, cy, R, dt) => {
   ctx.shadowColor = 'rgba(20, 40, 75, .28)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 18;
   ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
   ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  drawDial(ctx, cx, cy, R);
   half(0, Math.PI);
   signals(true);
 };
@@ -291,8 +353,10 @@ const drawHole = (dt, first) => {
   const R = Math.min(w, h) * (wide ? 0.135 : 0.15) * (1 + k * k * (light ? 1.5 : 5));
 
   flare = Math.max(flare - dt * 1.5, 0);
-  if (light) drawRings(ctx, cx, cy, R, dt);
-  else drawDisk(ctx, w, h, cx, cy, R, k, dt);
+  if (light) {
+    drawRings(ctx, cx, cy, R, dt);
+    if (wide) drawSteps(ctx, cx, cy, R, clamp(1 - p * 3));
+  } else drawDisk(ctx, w, h, cx, cy, R, k, dt);
 
   // The Hartwell mark sits in the middle as the AI
   if (mark.complete && mark.naturalWidth) {
@@ -383,7 +447,7 @@ const makeScene = (ctx, { yaw, pitch, scale, cx, cy, at = [0, 0, 0] }) => {
     FACES.forEach(([n, corners]) => {
       if (turn(...n)[2] <= 0.001) return;
       const pts = corners.map(([i, j, k]) => project(x + (i - 0.5) * w, y + j * h, z + (k - 0.5) * d));
-      const lit = glow || (bright ? 0.76 : 0.5) + (bright ? 0.3 : 0.55) * Math.max(n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2], 0);
+      const lit = glow || (bright ? 0.68 : 0.5) + (bright ? 0.4 : 0.55) * Math.max(n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2], 0);
       list.push({ layer, pts, depth: pts.reduce((s, p) => s + p[2], 0) / 4, fill: `rgb(${color.map(c => Math.min(Math.round(c * lit), 255)).join()})` });
     });
   };
@@ -402,7 +466,7 @@ const makeScene = (ctx, { yaw, pitch, scale, cx, cy, at = [0, 0, 0] }) => {
       }
       ctx.closePath();
       ctx.fillStyle = f.fill; ctx.fill();
-      ctx.strokeStyle = day() ? 'rgba(20, 40, 75, .14)' : 'rgba(190, 226, 252, .22)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.strokeStyle = day() ? 'rgba(20, 40, 75, .24)' : 'rgba(190, 226, 252, .22)'; ctx.lineWidth = 1; ctx.stroke();
     });
     list.length = 0;
   };
@@ -454,6 +518,16 @@ const drawStory = dt => {
 
   const light = day();
   const road = light ? [214, 224, 240] : SLATE;
+  if (light) {
+    const grid = 'rgba(31, 111, 208, .13)';
+    for (let x = -11.5; x <= 12; x += 1.5) s.line([x, -1.1, -5.5], [x, -1.1, 5.5], grid, 0.025, -2);
+    for (let z = -5.5; z <= 5.5; z += 1.375) s.line([-11.5, -1.1, z], [12, -1.1, z], grid, 0.025, -2);
+    [-8.6, -6.2, -3.8, -0.4, 2.2].forEach(x => [-0.8, 0.8].forEach(z => s.box(x, -1.1, z, 0.22, 0.7, 0.22, [150, 168, 200], -1)));
+    LANES.forEach(([, z]) => [5.2, 8].forEach(x => s.box(x, -1.1, z, 0.22, 0.7, 0.22, [150, 168, 200], -1)));
+    [-1.12, 1.12].forEach(z => s.line([-9.5, 0.02, z], [3, 0.02, z], '#1f6fd0', 0.07, 0.5));
+    LANES.forEach(([, lz]) => [-0.87, 0.87].forEach(o => s.line([3.85, 0.02, lz + o], [9.6, 0.02, lz + o], '#5bb8e8', 0.06, 0.5)));
+    [0, 1, 2].forEach(n => s.box(-2.45 + n * 0.25, 2.85, 1.4, 0.15, 0.12, 0.15, Math.sin(belt * 4 + n * 2) > 0 ? SKY : PAPER, 3, 1));
+  }
   // Belts
   s.box(-3.25, -0.4, 0, 12.5, 0.4, 2.2, road, 0);
   s.box(3.4, -0.4, 0, 0.9, 0.4, 8.2, road, 0);
@@ -609,6 +683,13 @@ const drawHub = dt => {
     s.line([n, -0.5, -8], [n, -0.5, 8], day() ? 'rgba(47, 111, 214, .18)' : 'rgba(91, 184, 232, .09)', 0.04, -1);
     s.line([-8, -0.5, n], [8, -0.5, n], day() ? 'rgba(47, 111, 214, .18)' : 'rgba(91, 184, 232, .09)', 0.04, -1);
   }
+  if (day()) [[3, 'rgba(31, 111, 208, .45)'], [7.6, 'rgba(31, 111, 208, .28)']].forEach(([r, color]) => {
+    for (let i = 0; i < 72; i += 1) {
+      if (i % 2) continue;
+      const a = i / 72 * TAU + hum * 0.1, b = (i + 1.4) / 72 * TAU + hum * 0.1;
+      s.line([Math.cos(a) * r, -0.48, Math.sin(a) * r], [Math.cos(b) * r, -0.48, Math.sin(b) * r], color, 0.06, -0.5);
+    }
+  });
   const spots = STATIONS.map((name, i) => {
     const a = i / STATIONS.length * TAU;
     return { name, x: Math.cos(a) * 5.8, z: Math.sin(a) * 5.8, on: clamp(live - i) };
