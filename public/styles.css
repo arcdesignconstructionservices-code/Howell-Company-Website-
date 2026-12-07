@@ -279,7 +279,7 @@ footer .only-light { display: none; }
 :root[data-theme="light"] .reach { padding-inline: 16px; border: 1px solid var(--line); border-radius: 14px; }
 :root[data-theme="light"] .reach li:last-child { border-bottom: 0; }
 @media (min-width: 961px) {
-  :root[data-theme="light"] #hole, :root[data-theme="light"] #floor, :root[data-theme="light"] #orb, :root[data-theme="light"] #hub { filter: drop-shadow(0 14px 14px rgba(20, 40, 75, .15)); }
+  :root[data-theme="light"] #floor, :root[data-theme="light"] #orb, :root[data-theme="light"] #hub { filter: drop-shadow(0 14px 14px rgba(20, 40, 75, .15)); }
 }
 
 .js .reveal { opacity: 0; transform: translateY(26px); transition: opacity .6s, transform .6s; }
