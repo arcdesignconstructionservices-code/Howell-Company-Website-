@@ -50,33 +50,18 @@
   </header>
 
   <main>
-    <!-- Hero: watch one example message being handled -->
+    <!-- Hero: tasks spiral into the AI and come out finished; scrolling falls in -->
     <section id="home" class="space" data-dark>
-      <div class="wide hero">
-        <div class="hero-copy">
+      <div class="stage">
+        <canvas id="hole" aria-label="Everyday tasks spiral into the Hartwell AI and come out finished" role="img"></canvas>
+        <div class="hero-copy" id="heroCopy">
           <p class="kicker" data-scramble>Hartwell Digital · AI automation company</p>
           <h1><span>AI that does</span><span>your <em>busywork.</em></span></h1>
-          <p class="lead">A message comes in. The AI reads it, picks out what matters and does the routine steps. Your team gets the finished result.</p>
+          <p class="lead">Emails, invoices and requests go in. The AI does the routine steps and hands your team the finished result.</p>
           <div class="actions">
             <a href="#contact" class="btn solid">Automate a task <b aria-hidden="true">→</b></a>
             <a href="#warp" class="btn line">Watch a whole morning</a>
           </div>
-        </div>
-
-        <div class="agent" id="agent">
-          <div class="picks" id="picks" role="group" aria-label="Choose an example">
-            <button type="button">Supplier invoice</button>
-            <button type="button">Low stock</button>
-            <button type="button">Client question</button>
-          </div>
-          <div class="mailcard">
-            <p class="from"><b id="from"></b><span id="subject"></span></p>
-            <p class="body" id="body"></p>
-          </div>
-          <p class="status-line" id="state"><i></i><span></span></p>
-          <dl class="fields" id="fields"></dl>
-          <ul class="acts" id="acts"></ul>
-          <p class="note">Example with made-up details</p>
         </div>
       </div>
     </section>
@@ -86,7 +71,7 @@
       <div class="stage">
         <div class="wide">
           <p class="kicker">Why it matters</p>
-          <p class="manifesto" id="manifesto">That message above is the kind of task your team repeats every day. We turn those tasks into software that reads, sorts and records, and asks a person when a decision is needed. You talk to the one who builds it, so nothing gets lost on the way.</p>
+          <p class="manifesto" id="manifesto">Those tasks pulled in above are the ones your team repeats every day. We turn them into software that reads, sorts and records, and asks a person when a decision is needed. You talk to the one who builds it, so nothing gets lost on the way.</p>
           <p class="by">Led by Howell S. Valeros · <a class="link" href="https://howell-portfolio-production.up.railway.app/" target="_blank" rel="noopener">View portfolio ↗</a></p>
         </div>
       </div>
@@ -207,7 +192,7 @@
         <div class="board">
           <div class="board-head">
             <div>
-              <p class="kicker">That was one message</p>
+              <p class="kicker">Task after task</p>
               <h2>An ordinary morning, automated.</h2>
             </div>
             <p class="count"><b id="done">0</b> of 6 done</p>
@@ -274,7 +259,7 @@
   <!-- The thread that ties the page together -->
   <nav class="thread" id="thread" aria-label="Page sections">
     <i id="threadFill"></i>
-    <a href="#home"><span>One message</span></a>
+    <a href="#home"><span>The AI</span></a>
     <a href="#about"><span>Why it matters</span></a>
     <a href="#services"><span>What we build</span></a>
     <a href="#process"><span>How we do it</span></a>
