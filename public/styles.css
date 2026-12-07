@@ -230,3 +230,9 @@ footer { background: var(--foot); color: #a9b7cc; padding: 52px 0 28px; font-siz
 .cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 28px; padding-bottom: 48px; margin-bottom: 40px; border-bottom: 1px solid rgba(255, 255, 255, .12); }
 .cta p { color: #fff; font: 700 clamp(1.8rem, 4.4vw, 3.2rem)/1.15 var(--head); letter-spacing: -.02em; max-width: 18ch; }
 footer { border-top: 4px solid var(--sky); }
+
+/* Contact details */
+.reach { list-style: none; margin-top: 30px; border-top: 1px solid var(--line); }
+.reach li { display: flex; gap: 18px; padding: 14px 0; border-bottom: 1px solid var(--line); font-weight: 600; }
+.reach li span { flex: 0 0 90px; color: var(--muted); font-weight: 400; }
+.reach a:hover { color: var(--sky); }
