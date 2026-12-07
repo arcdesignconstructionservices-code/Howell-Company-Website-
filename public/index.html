@@ -60,7 +60,23 @@
           </div>
         </div>
 
-        <div class="flow" aria-hidden="true">
+        <div class="hero-side" aria-hidden="true">
+        <div class="logo3d"><div class="spin" id="spin"></div></div>
+        <svg width="0" height="0" class="defs">
+          <defs>
+            <linearGradient id="hg" gradientUnits="userSpaceOnUse" x1="-72" y1="0" x2="38" y2="61">
+              <stop offset="0" style="stop-color: var(--ink)"/><stop offset="1" style="stop-color: var(--sky)"/>
+            </linearGradient>
+          </defs>
+          <symbol id="h-mark" viewBox="-82 -104 164 186">
+            <g fill="none" stroke-width="15" stroke-linecap="round" stroke-linejoin="round">
+              <path style="stroke: var(--ink)" d="M-22 4 C-22 -14 -10 -22 1 -22 C14 -22 22 -12 22 4 V18 C22 34 32 40 46 36 C62 30 72 14 72 0 A72 72 0 0 0 -72 0"/>
+              <path style="stroke: var(--arc, url(#hg))" d="M-72 0 A72 72 0 0 0 38.2 61.1"/>
+              <path style="stroke: var(--ink)" d="M-22 -94 V34"/>
+            </g>
+          </symbol>
+        </svg>
+        <div class="flow">
           <div class="flow-head"><i></i><i></i><i></i><span>workflow</span></div>
           <ol id="flow">
             <li><b>1</b><div><strong>Request comes in</strong><small>A form, an email or an upload</small></div></li>
@@ -68,6 +84,7 @@
             <li><b>3</b><div><strong>Records update</strong><small>Saved once, in one place</small></div></li>
             <li><b>4</b><div><strong>Your team is notified</strong><small>Only what needs a person</small></div></li>
           </ol>
+        </div>
         </div>
       </div>
     </section>
@@ -115,6 +132,7 @@
     </section>
 
     <section id="work" class="block">
+      <div class="pin">
       <div class="wrap">
         <p class="eyebrow">Work</p>
         <h2>Currently building</h2>
@@ -153,6 +171,8 @@
             <figcaption><h3>Payroll</h3><p>Payroll preparation for the company's team.</p><span class="tag">In progress</span></figcaption>
           </figure>
         </div>
+        <div class="dots" id="dots"></div>
+      </div>
       </div>
     </section>
 

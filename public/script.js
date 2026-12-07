@@ -77,3 +77,59 @@ document.getElementById('form').addEventListener('submit', e => {
   const body = `${f.get('message')}\n\n${f.get('name')}\n${f.get('email')}`;
   location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 });
+
+// ---------- 3D logo: stacked layers give the "h" thickness; scrolling turns it ----------
+const spin = document.getElementById('spin');
+const DEPTH = 14;
+for (let i = DEPTH; i >= 0; i--) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '-82 -104 164 186');
+  if (i === 0) svg.classList.add('face');
+  svg.style.transform = `translateZ(${(DEPTH / 2 - i) * 2}px)`;
+  svg.innerHTML = '<use href="#h-mark" x="-82" y="-104" width="164" height="186"/>';
+  spin.appendChild(svg);
+}
+
+// ---------- Pinned showcase: scrolling moves through the projects in 3D ----------
+const work = document.getElementById('work');
+const projects = [...work.querySelectorAll('.project')];
+const dots = document.getElementById('dots');
+projects.forEach(() => dots.appendChild(document.createElement('i')));
+
+let ticking = false;
+const draw = () => {
+  ticking = false;
+
+  // Logo turns as you scroll: one full turn every 600px
+  spin.style.transform = `rotateX(${Math.sin(scrollY / 200) * 12}deg) rotateY(${-25 + scrollY * 0.6}deg)`;
+
+  if (!work.classList.contains('scroll3d')) return;
+  const room = work.offsetHeight - (innerHeight - 78);
+  const passed = Math.min(Math.max(78 - work.getBoundingClientRect().top, 0), room);
+  // Ease between cards so each one rests in the middle for a moment
+  const raw = (passed / room) * (projects.length - 1);
+  const t = Math.min(Math.max((raw % 1 - 0.2) / 0.6, 0), 1);
+  const at = Math.floor(raw) + t * t * (3 - 2 * t);
+  projects.forEach((card, i) => {
+    const d = i - at;
+    const far = Math.abs(d);
+    card.style.transform = `translateX(${d * 62}%) translateZ(${-far * 360}px) rotateY(${-d * 38}deg)`;
+    card.style.opacity = far < 1 ? 1 - far * 0.35 : Math.max(0.65 - (far - 1) * 0.65, 0);
+    card.style.zIndex = 100 - Math.round(far * 20);
+  });
+  [...dots.children].forEach((dot, i) => dot.classList.toggle('on', i === Math.round(at)));
+};
+const queue = () => { if (!ticking) { ticking = true; requestAnimationFrame(draw); } };
+
+// Visitors who turned motion off, and very short screens, keep the normal grid
+const setMode = () => {
+  const on = !still && innerHeight >= 600;
+  work.classList.toggle('scroll3d', on);
+  if (!on) projects.forEach(card => card.removeAttribute('style'));
+  queue();
+};
+if (!still) {
+  addEventListener('scroll', queue, { passive: true });
+  addEventListener('resize', setMode);
+  setMode();
+}

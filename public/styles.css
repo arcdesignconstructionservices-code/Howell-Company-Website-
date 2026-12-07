@@ -151,3 +151,29 @@ footer { background: var(--foot); padding: 48px 0 28px; color: #a9b7cc; font-siz
   html { scroll-behavior: auto; }
   * { transition: none !important; }
 }
+
+/* ---------- 3D logo (hero) ---------- */
+.hero-side { display: grid; gap: 22px; }
+.defs { position: absolute; }
+.logo3d { height: 230px; display: grid; place-items: center; perspective: 900px; }
+.spin { position: relative; width: 190px; height: 216px; transform-style: preserve-3d; transform: rotateY(-25deg); will-change: transform; }
+.spin svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; --ink: #3d6f9e; --arc: #3d6f9e; }
+.spin svg.face { --ink: var(--text); --arc: url(#hg); }
+:root { --ink: var(--text); }
+:root[data-theme="dark"] .spin svg:not(.face) { --ink: #4a93c4; --arc: #4a93c4; }
+
+/* ---------- Pinned 3D project showcase ---------- */
+.dots { display: none; }
+#work.scroll3d { padding: 0; height: calc(100vh + 210vh); }
+.scroll3d .pin { position: sticky; top: 78px; height: calc(100vh - 78px); display: grid; align-content: center; overflow: hidden; }
+.scroll3d .work { --w: min(760px, 100vw - 40px, (100vh - 408px) * 2); display: block; position: relative; height: calc(var(--w) / 2 + 132px); margin-top: 24px; perspective: 1400px; }
+.scroll3d .project { position: absolute; top: 0; left: 50%; width: var(--w); margin-left: calc(var(--w) / -2); box-shadow: 0 24px 60px var(--shadow); }
+.scroll3d .project.reveal { transition: none; }
+.scroll3d .dots { display: flex; justify-content: center; gap: 8px; margin-top: 18px; }
+.dots i { width: 8px; height: 8px; background: var(--line); transition: width .3s, background .3s; }
+.dots i.on { width: 28px; background: var(--sky); }
+
+@media (max-width: 720px) {
+  .logo3d { height: 180px; }
+  .spin { width: 140px; height: 159px; }
+}
