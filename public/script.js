@@ -296,269 +296,292 @@ const drawWords = () => {
   words.forEach((w, i) => { w.style.opacity = clamp(lit - i, 0.26, 1); });
 };
 
-// ---------- Story: particles tell how the automation works ----------
-const story = $('story'), swarm = $('swarm');
-const beats = [...$('beats').children];
-const COUNT = innerWidth < 720 ? 1000 : 2200;
+// ---------- A small 3D engine: shaded boxes, lines and labels ----------
+// x runs right, y up, z towards the viewer
 const TAU = Math.PI * 2;
+const SKY = [91, 184, 232], NAVY = [38, 68, 122], SLATE = [30, 42, 68], PAPER = [238, 242, 248], DEEP = [20, 29, 50];
+const LIGHT = [0.38, 0.84, 0.39];
+const FACES = [
+  [[0, 1, 0], [[0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1]]],
+  [[0, -1, 0], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]],
+  [[0, 0, 1], [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]]],
+  [[0, 0, -1], [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]]],
+  [[1, 0, 0], [[1, 0, 0], [1, 0, 1], [1, 1, 1], [1, 1, 0]]],
+  [[-1, 0, 0], [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]]],
+];
 
-// Each shape gives particle i a home position, in units of the scene size
-const eyeShape = i => {
-  const kind = i % 20;
-  if (kind < 9) {
-    const t = rnd() * 2 - 1;
-    return [t * 1.35, (i % 2 ? 1 : -1) * 0.66 * (1 - t * t) + (rnd() - 0.5) * 0.015, 0];
-  }
-  const a = rnd() * TAU;
-  const r = kind < 17 ? 0.17 + rnd() * 0.25 : 0.09 + rnd() * 0.03;
-  return [Math.cos(a) * r, Math.sin(a) * r, 1];   // 1 = iris, follows the pointer
+const makeScene = (ctx, { yaw, pitch, scale, cx, cy, at = [0, 0, 0] }) => {
+  const cyaw = Math.cos(yaw), syaw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const turn = (x, y, z) => {
+    const X = x * cyaw - z * syaw, Z = x * syaw + z * cyaw;
+    return [X, y * cp - Z * sp, y * sp + Z * cp];
+  };
+  const project = (x, y, z) => {
+    const [X, Y, D] = turn(x - at[0], y - at[1], z - at[2]);
+    const k = scale * 38 / (38 - D);
+    return [cx + X * k, cy - Y * k, D, k];
+  };
+  const list = [];
+  // x and z are the centre of the box, y is its bottom
+  const box = (x, y, z, w, h, d, color, layer = 1, glow = 0) => {
+    FACES.forEach(([n, corners]) => {
+      if (turn(...n)[2] <= 0.001) return;
+      const pts = corners.map(([i, j, k]) => project(x + (i - 0.5) * w, y + j * h, z + (k - 0.5) * d));
+      const lit = glow || 0.5 + 0.55 * Math.max(n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2], 0);
+      list.push({ layer, pts, depth: pts.reduce((s, p) => s + p[2], 0) / 4, fill: `rgb(${color.map(c => Math.min(Math.round(c * lit), 255)).join()})` });
+    });
+  };
+  const line = (a, b, color, width, layer = 1) => {
+    const pts = [project(...a), project(...b)];
+    list.push({ layer, pts, depth: (pts[0][2] + pts[1][2]) / 2, stroke: color, width: width * pts[0][3] });
+  };
+  const draw = () => {
+    list.sort((a, b) => a.layer - b.layer || a.depth - b.depth);
+    list.forEach(f => {
+      ctx.beginPath();
+      f.pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+      if (f.stroke) {
+        ctx.strokeStyle = f.stroke; ctx.lineWidth = f.width; ctx.lineCap = 'round'; ctx.stroke();
+        return;
+      }
+      ctx.closePath();
+      ctx.fillStyle = f.fill; ctx.fill();
+      ctx.strokeStyle = 'rgba(190, 226, 252, .22)'; ctx.lineWidth = 1; ctx.stroke();
+    });
+    list.length = 0;
+  };
+  const logo = (x, y, z, size) => {
+    if (!mark.complete || !mark.naturalWidth) return;
+    const [px, py, , k] = project(x, y, z);
+    const mh = size * k, mw = mh * 164 / 186;
+    ctx.shadowColor = '#5bb8e8'; ctx.shadowBlur = 18;
+    ctx.drawImage(mark, px - mw / 2, py - mh / 2, mw, mh);
+    ctx.shadowBlur = 0;
+  };
+  const label = (x, y, z, text, color, size) => {
+    const [px, py] = project(x, y, z);
+    ctx.fillStyle = color;
+    ctx.font = `600 ${size}px Inter, system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, px, py);
+  };
+  return { box, line, draw, logo, label, project };
 };
-const docShape = i => {
-  if (i % 4 === 0) {
-    const t = rnd() * 4, side = Math.floor(t), f = t - side;
-    const edge = [[f * 1.2 - 0.6, -0.8], [0.6, f * 1.6 - 0.8], [0.6 - f * 1.2, 0.8], [-0.6, 0.8 - f * 1.6]][side];
-    return [edge[0], edge[1], 0];
-  }
-  const line = Math.floor(rnd() * 8);
-  const width = [0.5, 0.9, 0.8, 0.95, 0.6, 0.9, 0.75, 0.4][line];
-  return [-0.46 + rnd() * width, -0.58 + line * 0.165 + (rnd() - 0.5) * 0.045, 0];
-};
-const dataShape = i => {
-  const block = i % 12, col = block % 4, row = Math.floor(block / 4);
-  const n = Math.floor(i / 12) % 36;
-  return [-0.93 + col * 0.62 + ((n % 6) - 2.5) * 0.065, -0.5 + row * 0.5 + (Math.floor(n / 6) - 2.5) * 0.055, 0];
-};
-const NODES = [-1.15, -0.383, 0.383, 1.15];
-const flowShape = i => {
-  if (i % 5 < 3) {
-    const a = rnd() * TAU, r = Math.floor(i / 4) % 2 ? 0.2 : 0.2 * Math.sqrt(rnd()) * 0.6;
-    return [NODES[i % 4] + Math.cos(a) * r, Math.sin(a) * r, 0];
-  }
-  const seg = i % 3;
-  return [NODES[seg] + 0.2 + rnd() * (NODES[1] - NODES[0] - 0.4), (rnd() - 0.5) * 0.02, 2];   // 2 = moving along a link
-};
-const motes = Array.from({ length: COUNT }, (_, i) => ({
-  shapes: [eyeShape(i), docShape(i), dataShape(i), flowShape(i)],
-  delay: rnd(), sx: rnd() - 0.5, sy: rnd() - 0.5, size: 1 + rnd() * 1.6,
-}));
-let storyClock = 0;
+
+// ---------- Story: an automation line for office work ----------
+const story = $('story'), floor = $('floor');
+const beats = [...$('beats').children];
+// Where the camera looks for each line of the story: [x, z, zoom, turn]
+const SHOTS = [[-7, 0, 1.75, -0.62], [-2.2, 0, 1.8, -0.38], [4.2, 0, 1.4, -0.66], [0.4, 0, 1, -0.42]];
+const LANES = [['Records', -3], ['Approvals', 0], ['Replies', 3]];
+let belt = 0;
 
 const drawStory = dt => {
-  storyClock += dt;
-  const { ctx, w, h } = fit(swarm);
+  belt += dt;
+  const { ctx, w, h } = fit(floor);
   ctx.clearRect(0, 0, w, h);
   const cine = root.classList.contains('cine');
-  const raw = clamp(cine ? progress(story) * 4 : 0, 0, 3.999);
+  const raw = clamp(cine ? progress(story) * 4 : 3.9, 0, 3.999);
   const idx = Math.floor(raw);
-  const move = idx < 3 ? clamp((raw - idx - 0.62) / 0.38) : 0;
-  const S = Math.min(w * 0.34, h * 0.34);
-  const cx = w / 2, cy = h * 0.46;
-  const scan = Math.sin(storyClock * 1.6) * 0.75;
-
-  ctx.globalCompositeOperation = 'lighter';
-  motes.forEach(m => {
-    const t = ease(clamp(move * 1.5 - m.delay * 0.5));
-    const from = m.shapes[idx], to = m.shapes[Math.min(idx + 1, 3)];
-    const place = ([x, y, kind], stage) => {
-      if (kind === 1) { x += pointer.x * 0.22; y += pointer.y * 0.16; }
-      if (kind === 2) x += ((storyClock * 0.35 + m.delay) % 1 - 0.5) * 0.1;
-      return [x, y, stage];
-    };
-    const a = place(from, idx), b = place(to, Math.min(idx + 1, 3));
-    const burst = Math.sin(t * Math.PI) * 0.9;
-    const x = lerp(a[0], b[0], t) + m.sx * burst;
-    const y = lerp(a[1], b[1], t) + m.sy * burst;
-    const stage = t < 0.5 ? a[2] : b[2];
-    const read = stage === 1 && Math.abs(y - scan) < 0.09;   // the scan line passing over the page
-    const size = (stage === 2 ? 3.4 : m.size) * (read ? 1.6 : 1);
-    ctx.fillStyle = read ? '#ffffff' : m.delay > 0.72 ? '#d6efff' : '#5bb8e8';
-    ctx.globalAlpha = read ? 1 : 0.75;
-    ctx.fillRect(cx + x * S, cy + y * S, size, size);
+  const move = idx < 3 ? ease(clamp((raw - idx - 0.55) / 0.45)) : 0;
+  const A = SHOTS[idx], B = SHOTS[Math.min(idx + 1, 3)];
+  const [x, z, zoom, yaw] = A.map((v, i) => lerp(v, B[i], move));
+  const tall = w < h;   // phones look along the line instead of across it
+  const s = makeScene(ctx, {
+    yaw: (tall ? yaw - 0.75 : yaw) + pointer.x * 0.12,
+    pitch: (tall ? 0.78 : 0.56) + pointer.y * 0.06,
+    scale: tall ? Math.min(w / 11, h / 19) * (1 + (zoom - 1) * 0.7) : Math.min(w / 23, h / 10.5) * zoom,
+    cx: w / 2, cy: h * 0.44, at: [x, 0.4, z],
   });
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.globalAlpha = 1;
 
-  // Names under the workflow once it has formed
-  const formed = clamp((raw - 2.85) / 0.35);
-  if (formed > 0) {
-    ctx.globalAlpha = formed;
-    ctx.fillStyle = '#fff';
-    ctx.font = `600 ${w < 720 ? 11 : 15}px Inter, system-ui, sans-serif`;
-    ctx.textAlign = 'center';
-    ['Email', 'AI reads', 'Record', 'Team told'].forEach((name, i) => ctx.fillText(name, cx + NODES[i] * S, cy + S * 0.38));
-    ctx.globalAlpha = 1;
+  // Belts
+  s.box(-3.25, -0.4, 0, 12.5, 0.4, 2.2, SLATE, 0);
+  s.box(3.4, -0.4, 0, 0.9, 0.4, 8.2, SLATE, 0);
+  LANES.forEach(([, lz]) => s.box(6.7, -0.4, lz, 5.8, 0.4, 1.7, SLATE, 0));
+  for (let n = 0; n < 12; n++) s.box(-9.2 + ((n * 1.05 + belt * 1.4) % 12.4), 0, 0, 0.1, 0.02, 2, NAVY, 0);
+
+  // Inbox: the pile of work waiting
+  for (let n = 0; n < 7; n++) s.box(-9.9 + (n % 2) * 0.12, -0.4 + n * 0.28, (n % 3) * 0.1 - 0.1, 1.5, 0.18, 1.7, PAPER);
+
+  // Items: paper before the AI, sorted data after it
+  for (let n = 0; n < 9; n++) {
+    const d = (n * 2.05 + belt * 1.4) % 18.45;
+    const lane = LANES[(n + Math.floor((n * 2.05 + belt * 1.4) / 18.45)) % 3][1];
+    const px = -9 + d;
+    const read = px > -2.2;
+    const pz = px < 3 ? 0 : lane * ease(clamp((px - 3) / 0.9));
+    const ix = Math.min(px, 9.1);
+    s.box(ix, 0.04, pz, 1.05, 0.16, 1.3, read ? SKY : PAPER);
+    if (read) {
+      s.line([ix - 0.28, 0.23, pz + 0.05], [ix - 0.05, 0.23, pz + 0.3], '#06101f', 0.09, 2);
+      s.line([ix - 0.05, 0.23, pz + 0.3], [ix + 0.32, 0.23, pz - 0.28], '#06101f', 0.09, 2);
+    } else {
+      [-0.3, 0, 0.3].forEach(o => s.line([ix - 0.3, 0.23, pz + o], [ix + 0.3, 0.23, pz + o], '#8292b0', 0.06, 2));
+    }
   }
-  if (cine) beats.forEach((p, i) => { const off = i === 3 ? Math.max(3.38 - raw, 0) : Math.abs(raw - (i + 0.38));   // the last line stays
-    p.style.opacity = clamp(1.7 - off * 3.4); });
+
+  // The AI gate that reads everything
+  const sweep = Math.sin(belt * 3) * 0.5;
+  [-1.45, 1.45].forEach(pz => s.box(-2.2, -0.4, pz, 0.7, 2.7, 0.5, NAVY));
+  s.box(-2.2, 2.3, 0, 0.9, 0.55, 3.5, NAVY);
+  s.line([-2.2 + sweep, 2.25, -1.15], [-2.2 + sweep, 0.25, -1.15], 'rgba(91, 184, 232, .55)', 0.1, 3);
+  s.line([-2.2 + sweep, 0.25, -1.15], [-2.2 + sweep, 0.25, 1.15], 'rgba(150, 215, 255, .95)', 0.12, 3);
+  s.line([-2.2 + sweep, 0.25, 1.15], [-2.2 + sweep, 2.25, 1.15], 'rgba(91, 184, 232, .55)', 0.1, 3);
+
+  // Trays of finished work
+  LANES.forEach(([, lz]) => {
+    s.box(10.3, -0.4, lz, 1.5, 0.25, 1.8, NAVY);
+    for (let n = 0; n < 4; n++) s.box(10.3, -0.15 + n * 0.24, lz, 1.05, 0.17, 1.3, SKY);
+  });
+  s.draw();
+
+  s.logo(-2.2, 4, 0, 1.5);
+  const size = w < 720 ? 11 : 15;
+  s.label(-9.9, 2.4, 0, 'Inbox', '#fff', size);
+  s.label(-2.2, 5.15, 0, 'Hartwell AI', '#9bdcff', size);
+  LANES.forEach(([name, lz]) => s.label(10.3, 1.5, lz, name, '#fff', size));
+
+  if (cine) beats.forEach((p, i) => {
+    const off = i === 3 ? Math.max(3.38 - raw, 0) : Math.abs(raw - (i + 0.36));   // the last line stays
+    p.style.opacity = clamp(1.8 - off * 3.6);
+  });
 };
 
-// ---------- Services: a sphere of digits, cubes, then a globe ----------
+// ---------- Services: a 3D model of each thing we build ----------
 const services = $('services'), orb = $('orb');
 const items = [...$('list').children];
-const digits = Array.from({ length: 320 }, (_, i) => {
-  const y = 1 - (i / 319) * 2, r = Math.sqrt(1 - y * y), a = i * 2.39996;
-  return [Math.cos(a) * r, y, Math.sin(a) * r, '0123456789<>=/'[i % 14]];
-});
-const voxels = [];
-for (let x = -4; x <= 4; x++) for (let y = -4; y <= 4; y++) for (let z = -4; z <= 4; z++) {
-  const r = Math.hypot(x, y, z);
-  if (r <= 4.35 && r > 3.3) voxels.push([x / 4.3, y / 4.3, z / 4.3]);
-}
 let shape = 0, spin = 0;
 
+const MODELS = [
+  // AI automation: a processor with work running in and out
+  (s, ink, size, drop) => {
+    s.box(0, drop - 0.3, 0, 7, 0.3, 7, DEEP, 0);
+    [-1.2, 0, 1.2].forEach((o, n) => [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dz], side) => {
+      const a = [dx * 1.6 + dz * o, drop + 0.02, dz * 1.6 + dx * o], b = [dx * 3.3 + dz * o, drop + 0.02, dz * 3.3 + dx * o];
+      s.line(a, b, 'rgba(91, 184, 232, .45)', 0.09, 0);
+      const t = (spin * 0.9 + n * 0.33 + side * 0.21) % 1;
+      const f = side % 2 ? t : 1 - t;   // half the signals go in, half come out
+      s.box(lerp(a[0], b[0], f), drop, lerp(a[2], b[2], f), 0.28, 0.18, 0.28, PAPER, 1, 1);
+      s.box(b[0], drop, b[2], 0.5, 0.25, 0.5, NAVY);
+    }));
+    s.box(0, drop, 0, 3.2, 0.5, 3.2, NAVY, 2);
+    s.box(0, drop + 0.5, 0, 2.3, 0.3, 2.3, SKY, 3);
+    s.draw();
+    s.logo(0, drop + 2, 0, 1.7);
+  },
+  // Business tools: the screens a team works in
+  (s, ink, size, drop) => {
+    const panel = (x, z, name, bars, n) => {
+      s.box(x, drop - 0.3, z, 3, 0.25, 1, NAVY, 0);
+      s.box(x, drop, z, 2.9, 3.4, 0.18, PAPER);
+      s.box(x, drop + 2.8, z + 0.12, 2.5, 0.35, 0.04, NAVY, 2);
+      bars.forEach((v, i) => {
+        const tall = v * (0.85 + 0.15 * Math.sin(spin * 2 + i + n));
+        s.box(x - 0.9 + i * 0.6, drop + 0.35, z + 0.2, 0.38, tall * 2.1, 0.2, i % 2 ? NAVY : SKY, 2);
+      });
+      s.draw();
+      s.label(x, drop + 4, z, name, ink, size);
+    };
+    panel(-3.2, -1.4, 'Inventory', [0.5, 0.8, 0.6, 0.9], 0);
+    panel(0, 0, 'Procurement', [0.9, 0.55, 0.75, 0.45], 1);
+    panel(3.2, 1.4, 'Payroll', [0.4, 0.65, 0.85, 0.7], 2);
+  },
+  // Hosting: servers that stay on
+  (s, ink, size, drop) => {
+    s.box(0, drop - 0.5, 0, 7, 0.3, 4, DEEP, 0);
+    [-1.6, 1.6].forEach((x, r) => {
+      for (let n = 0; n < 6; n++) {
+        const y = drop - 0.15 + n * 0.72;
+        s.box(x, y, 0, 2.4, 0.58, 2.2, NAVY);
+        s.box(x - 0.35, y + 0.22, 1.13, 1.1, 0.12, 0.04, SLATE, 2);
+        const on = Math.sin(spin * 6 + n * 1.7 + r * 3) > -0.4;
+        s.box(x + 0.75, y + 0.18, 1.13, 0.22, 0.22, 0.04, on ? [150, 225, 255] : SLATE, 3, 1);
+      }
+    });
+    s.draw();
+    s.logo(0, drop + 5.3, 0, 1.3);
+  },
+];
+
 const drawOrb = dt => {
-  spin += dt * 0.35;
+  spin += dt * 0.55;
   const active = root.classList.contains('cine') ? Math.round(progress(services) * (items.length - 1)) : 0;
   if (root.classList.contains('cine')) items.forEach((li, n) => li.classList.toggle('on', n === active));
   shape = dt ? lerp(shape, active, Math.min(dt * 5, 1)) : active;
   const { ctx, w, h } = fit(orb);
   ctx.clearRect(0, 0, w, h);
   const ink = root.dataset.theme === 'dark' ? '#e6f3ff' : '#14284b';
-  const R = Math.min(w, h) * 0.4, cx = w / 2, cy = h / 2;
-  const cos = Math.cos(spin), sin = Math.sin(spin), tc = Math.cos(0.38), ts = Math.sin(0.38);
-  // Turn a point of the unit sphere and put it on screen; far points come out smaller
-  const project = (x, y, z, spread) => {
-    const X = x * cos - z * sin, Z = x * sin + z * cos;
-    const Y = y * tc - Z * ts, D = y * ts + Z * tc;
-    const k = R * spread * (1 + D * 0.16);
-    return [cx + X * k, cy + Y * k, D];
-  };
-  const amount = i => clamp(1.25 - Math.abs(shape - i) * 1.5);
-  const spread = i => 1 + (1 - amount(i)) * 0.7;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-
-  if (amount(0) > 0) {   // AI automation: data being worked through
-    ctx.fillStyle = ink;
-    const tick = Math.floor(spin * 14);
-    digits.forEach(([x, y, z, c], i) => {
-      const [px, py, d] = project(x, y, z, spread(0));
-      ctx.globalAlpha = amount(0) * clamp(0.55 + d * 0.5, 0.12, 1);
-      ctx.font = `600 ${Math.round(R * 0.075 * (1 + d * 0.35))}px 'Space Grotesk', monospace`;
-      ctx.fillText((i + tick) % 23 === 0 ? '✓' : c, px, py);
+  MODELS.forEach((model, i) => {
+    const amount = clamp(1.25 - Math.abs(shape - i) * 1.5);
+    if (!amount) return;
+    const s = makeScene(ctx, {
+      yaw: -0.55 + Math.sin(spin * 0.6) * 0.28 + pointer.x * 0.25,
+      pitch: [0.66, 0.3, 0.38][i] + pointer.y * 0.1,
+      scale: Math.min(w / 10.5, h / [7.5, 7.5, 8][i]),
+      cx: w / 2, cy: h / 2, at: [0, [0.6, 1.8, 2.4][i], 0],
     });
-  }
-  if (amount(1) > 0) {   // Business tools: solid building blocks
-    const side = R * 0.17;
-    voxels.map(v => project(v[0], v[1], v[2], spread(1))).sort((a, b) => a[2] - b[2]).forEach(([px, py, d]) => {
-      const s = side * (1 + d * 0.16), x = px - s / 2, y = py - s / 2, lift = s * 0.28;
-      ctx.globalAlpha = amount(1);
-      const light = Math.round(48 + d * 22);
-      ctx.fillStyle = `hsl(203 72% ${light}%)`;
-      ctx.fillRect(x, y, s, s);
-      ctx.fillStyle = `hsl(203 76% ${light + 18}%)`;
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + lift, y - lift); ctx.lineTo(x + s + lift, y - lift); ctx.lineTo(x + s, y); ctx.fill();
-      ctx.fillStyle = `hsl(214 62% ${light - 18}%)`;
-      ctx.beginPath(); ctx.moveTo(x + s, y); ctx.lineTo(x + s + lift, y - lift); ctx.lineTo(x + s + lift, y + s - lift); ctx.lineTo(x + s, y + s); ctx.fill();
-    });
-  }
-  if (amount(2) > 0) {   // Hosting: the globe, with signals running round it
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 1;
-    const ring = point => {
-      ctx.beginPath();
-      for (let n = 0; n <= 48; n++) {
-        const [px, py] = project(...point(n / 48 * TAU), spread(2));
-        n ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
-      }
-      ctx.stroke();
-    };
-    ctx.globalAlpha = amount(2) * 0.4;
-    for (let n = 1; n < 8; n++) {
-      const lat = n / 8 * Math.PI - Math.PI / 2;
-      ring(a => [Math.cos(a) * Math.cos(lat), Math.sin(lat), Math.sin(a) * Math.cos(lat)]);
-    }
-    for (let n = 0; n < 8; n++) {
-      const lon = n / 8 * Math.PI;
-      ring(a => [Math.cos(a) * Math.cos(lon), Math.sin(a), Math.cos(a) * Math.sin(lon)]);
-    }
-    ctx.fillStyle = '#5bb8e8';
-    for (let n = 0; n < 9; n++) {
-      const lat = (n % 7 + 1) / 8 * Math.PI - Math.PI / 2, a = spin * 3 + n * 2.1;
-      const [px, py, d] = project(Math.cos(a) * Math.cos(lat), Math.sin(lat), Math.sin(a) * Math.cos(lat), spread(2));
-      ctx.globalAlpha = amount(2) * clamp(0.7 + d, 0.3, 1);
-      ctx.beginPath(); ctx.arc(px, py, 5, 0, TAU); ctx.fill();
-    }
-  }
-  ctx.globalAlpha = 1;
+    ctx.globalAlpha = amount;
+    model(s, ink, w < 500 ? 11 : 14, (1 - amount) * -2.5);
+    ctx.globalAlpha = 1;
+  });
 };
 
-// ---------- White hole: finished work bursts out, then the vortex ----------
-const warp = $('warp'), white = $('white'), flash = $('flash');
-const sparks = Array.from({ length: innerWidth < 720 ? 500 : 1100 }, () => ({ a: rnd() * TAU, t: rnd(), v: 0.15 + rnd() * 0.4, s: 1 + rnd() * 2 }));
-const TONES = ['#5bb8e8', '#9bdcff', '#2f6fd6', '#6a5ae0', '#1f9fb4', '#ffffff'];
-const strands = Array.from({ length: innerWidth < 720 ? 130 : 240 }, () => ({
-  a: rnd() * TAU, from: rnd() * 0.8, len: 0.12 + rnd() * 0.4, width: 1.5 + rnd() * 7, tone: TONES[Math.floor(rnd() * TONES.length)],
-}));
-let whirl = 0;
+// ---------- Hub: one AI connected to the routine jobs ----------
+const warp = $('warp'), hub = $('hub'), flash = $('flash');
+const STATIONS = ['Invoices', 'Replies', 'Purchasing', 'Payroll', 'Approvals', 'Reports'];
+let hum = 0;
 const showBetween = (el, p, from, to) => { el.style.opacity = clamp(Math.min(p - from, to - p) / 0.05); };
 
-const drawWhite = dt => {
-  whirl += dt;
+const drawHub = dt => {
+  hum += dt;
   const p = progress(warp);
-  const { ctx, w, h } = fit(white);
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.fillStyle = '#03050b';
-  ctx.fillRect(0, 0, w, h);
-  const cx = w / 2, cy = h / 2, reach = Math.hypot(w, h) / 2;
-
-  if (p < 0.46) {
-    const grow = clamp(p / 0.44);
-    const R = 14 + Math.pow(grow, 3) * reach * 1.5;
-    ctx.fillStyle = '#d6efff';
-    sparks.forEach(s => {
-      s.t = (s.t + s.v * dt) % 1;
-      const d = R * 0.7 + s.t * reach * 0.8;
-      ctx.globalAlpha = 1 - s.t;
-      ctx.fillRect(cx + Math.cos(s.a) * d, cy + Math.sin(s.a) * d * 0.72, s.s, s.s);
-    });
-    ctx.globalAlpha = 1;
-    const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 2.4);
-    glow.addColorStop(0, '#ffffff');
-    glow.addColorStop(0.36, '#f0f9ff');
-    glow.addColorStop(0.5, 'rgba(91, 184, 232, .45)');
-    glow.addColorStop(1, 'rgba(91, 184, 232, 0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, w, h);
-    JOBS.forEach(([, done], i) => {
-      const t = (whirl * 0.14 + i / JOBS.length) % 1;
-      const d = R * 0.8 + t * Math.min(w, h) * 0.55, a = i / JOBS.length * TAU + 0.45;
-      const x = clamp(cx + Math.cos(a) * d * 1.35, 80, w - 80);
-      chip(ctx, done, x, cy + Math.sin(a) * d * 0.8, true, Math.min(t * 5, (1 - t) * 3, 1) * clamp(1 - grow * 1.5 + 0.5), w < 720 ? 11 : 14);
-    });
-  } else {
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.lineCap = 'round';
-    const into = clamp((p - 0.46) / 0.4);
-    strands.forEach(s => {
-      const r0 = (s.from + whirl * 0.06) % 1;
-      ctx.strokeStyle = s.tone;
-      ctx.globalAlpha = 0.2 + r0 * 0.4;
-      ctx.lineWidth = s.width * (0.3 + r0);
-      ctx.beginPath();
-      for (let n = 0; n <= 10; n++) {
-        const r = Math.pow(r0 + s.len * n / 10, 1.6) * reach * (1 + into * 0.5);
-        const a = s.a + Math.log(r + 12) * 2.3 - whirl * 0.7;
-        n ? ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r) : ctx.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-      }
-      ctx.stroke();
-    });
-    const heart = ctx.createRadialGradient(cx, cy, 0, cx, cy, reach * (0.12 + into * 0.2));
-    heart.addColorStop(0, '#ffffff');
-    heart.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = heart;
-    ctx.fillRect(0, 0, w, h);
-    // Fade in from the white of the hole
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = clamp(1 - (p - 0.46) / 0.08);
-    ctx.fillStyle = '#f0f9ff';
-    ctx.fillRect(0, 0, w, h);
-    ctx.globalAlpha = 1;
+  const { ctx, w, h } = fit(hub);
+  ctx.clearRect(0, 0, w, h);
+  const small = w < 720;
+  const live = clamp((p - 0.1) / 0.56) * STATIONS.length;
+  const s = makeScene(ctx, {
+    yaw: -0.3 + p * 1.5 + pointer.x * 0.2, pitch: small ? 0.8 : 0.58,
+    scale: small ? w / 15.5 : Math.min(w / 19, h / 12.5),
+    cx: w / 2, cy: h * 0.49,
+  });
+  for (let n = -8; n <= 8; n += 2) {
+    s.line([n, -0.5, -8], [n, -0.5, 8], 'rgba(91, 184, 232, .09)', 0.04, -1);
+    s.line([-8, -0.5, n], [8, -0.5, n], 'rgba(91, 184, 232, .09)', 0.04, -1);
   }
-  showBetween($('out1'), p, 0.04, 0.3);
-  showBetween($('out2'), p, 0.57, 0.8);
-  flash.style.opacity = clamp((p - 0.84) / 0.1);
+  const spots = STATIONS.map((name, i) => {
+    const a = i / STATIONS.length * TAU;
+    return { name, x: Math.cos(a) * 5.8, z: Math.sin(a) * 5.8, on: clamp(live - i) };
+  });
+  spots.forEach((st, i) => {
+    s.line([0, -0.3, 0], [st.x, -0.3, st.z], st.on ? 'rgba(91, 184, 232, .75)' : 'rgba(130, 150, 190, .25)', 0.12, 0);
+    if (st.on) {
+      const t = (hum * 0.5 + i * 0.17) % 1;
+      s.box(st.x * t, -0.4, st.z * t, 0.35, 0.22, 0.35, PAPER, 0, 1);
+    }
+    s.box(st.x, -0.5, st.z, 1.9, 0.4, 1.9, SLATE);
+    const rise = 0.4 + ease(st.on) * 1.1;
+    s.box(st.x, -0.1, st.z, 1.2, rise, 1.2, st.on > 0.9 ? SKY : NAVY, 2);
+  });
+  s.box(0, -0.5, 0, 3.4, 0.7, 3.4, NAVY);
+  s.box(0, 0.2, 0, 2.4, 0.5, 2.4, SKY, 2);
+  s.draw();
+  s.logo(0, 2.5 + Math.sin(hum * 1.8) * 0.15, 0, 2.4);
+  spots.forEach(st => {
+    const y = 0.9 + ease(st.on);   // just above its own block
+    if (st.on > 0.9) {
+      const [px, py] = s.project(st.x, y, st.z);
+      chip(ctx, st.name, clamp(px, 62, w - 62), py, true, 1, small ? 11 : 13);
+    } else {
+      s.label(st.x, y, st.z, st.name, 'rgba(255, 255, 255, .6)', small ? 11 : 13);
+    }
+  });
+
+  const running = Math.min(Math.floor(live + 0.1), STATIONS.length);
+  $('out2').textContent = `${running} of ${STATIONS.length} routine jobs running on their own`;
+  showBetween($('out1'), p, -0.1, 0.16);
+  showBetween($('out2'), p, 0.19, 0.78);
+  flash.style.opacity = clamp((p - 0.82) / 0.1);
 };
 
 // ---------- Header switches to white text over the dark scenes ----------
@@ -568,8 +591,7 @@ const drawHeader = () => {
   const over = darkAreas.some(el => {
     const r = el.getBoundingClientRect();
     return r.top <= 39 && r.bottom > 39;
-  }) && !(warp.getBoundingClientRect().bottom > 39 && warp.getBoundingClientRect().top <= 39
-    && (flash.style.opacity > 0.5 || (progress(warp) > 0.33 && progress(warp) < 0.52)));
+  }) && !(warp.getBoundingClientRect().bottom > 39 && warp.getBoundingClientRect().top <= 39 && flash.style.opacity > 0.5);
   header.classList.toggle('on-dark', over);
 };
 
@@ -672,7 +694,7 @@ const frame = dt => {
   if (onScreen(services)) drawOrb(dt);
   if (root.classList.contains('cine')) {
     if (onScreen(about)) drawWords();
-    if (onScreen(warp)) drawWhite(dt);
+    if (onScreen(warp)) drawHub(dt);
     drawWork();
   }
   drawHeader();

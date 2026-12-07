@@ -158,12 +158,9 @@ figcaption { padding: 20px 22px 22px; }
 .tag { display: inline-block; margin-top: 12px; padding: 3px 10px; background: var(--sky); color: var(--navy); font-size: .75rem; font-weight: 600; }
 .tabs { display: none; }
 .pin { position: relative; }
-.counter, .portal { display: none; }
+.counter { display: none; }
 .scroll3d .wrap { position: relative; }
 .scroll3d .counter { display: block; position: absolute; right: 0; top: 0; font: 500 .85rem var(--head); letter-spacing: .12em; color: var(--muted); }
-.scroll3d .portal { display: block; position: absolute; left: 50%; top: 58%; width: min(1100px, 92vw); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; pointer-events: none; opacity: .55;
-  background: repeating-conic-gradient(from 0deg, transparent 0 9deg, rgba(91, 184, 232, .5) 14deg, transparent 19deg 30deg);
-  -webkit-mask: radial-gradient(circle, transparent 38%, #000 46%, transparent 70%); mask: radial-gradient(circle, transparent 38%, #000 46%, transparent 70%); animation: turn 40s linear infinite; }
 .scroll3d .work, .scroll3d .tabs { position: relative; z-index: 1; }
 .shot { cursor: zoom-in; }
 .open { position: absolute; right: 10px; bottom: 10px; background: rgba(3, 5, 11, .82); color: #fff; border: 1px solid rgba(255, 255, 255, .25); border-radius: 999px; font: 600 .76rem 'Inter', system-ui, sans-serif; padding: 6px 13px; cursor: zoom-in; }
@@ -175,7 +172,7 @@ figcaption { padding: 20px 22px 22px; }
 .scroll3d .project.reveal { transition: none; }
 .scroll3d .tabs { display: flex; justify-content: center; margin-top: 16px; }
 
-/* ---------- White hole and vortex ---------- */
+/* ---------- The connected hub ---------- */
 .warp { background: var(--space); color: #fff; }
 .warp .stage { position: relative; overflow: hidden; }
 .warp canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
