@@ -136,7 +136,44 @@ markDay.src = 'img/mark-light.svg';    // navy, for the light page
 const day = () => root.dataset.theme === 'light';
 let swallowed = 0, flare = 0;
 
+// Tiny line icons for the day tags, drawn in a box of -1 to 1
+const ICONS = {
+  mail: [[[-1, -0.65], [1, -0.65], [1, 0.65], [-1, 0.65], [-1, -0.65]], [[-1, -0.65], [0, 0.15], [1, -0.65]]],
+  page: [[[-0.7, -1], [0.7, -1], [0.7, 1], [-0.7, 1], [-0.7, -1]], [[-0.3, -0.35], [0.3, -0.35]], [[-0.3, 0.15], [0.3, 0.15]]],
+  box: [[[0, -1], [0.9, -0.5], [0.9, 0.5], [0, 1], [-0.9, 0.5], [-0.9, -0.5], [0, -1]], [[-0.9, -0.5], [0, 0], [0.9, -0.5]], [[0, 0], [0, 1]]],
+  coin: [[[0, -1], [0.7, -0.7], [1, 0], [0.7, 0.7], [0, 1], [-0.7, 0.7], [-1, 0], [-0.7, -0.7], [0, -1]], [[0, -0.45], [0, 0.45]]],
+  key: [[[-1, 0], [-0.65, -0.45], [-0.2, 0], [-0.65, 0.45], [-1, 0]], [[-0.2, 0], [1, 0], [1, 0.5]], [[0.55, 0], [0.55, 0.4]]],
+  bars: [[[-0.75, 1], [-0.75, 0.1]], [[0, 1], [0, -0.9]], [[0.75, 1], [0.75, -0.3]]],
+  check: [[[-0.8, 0.05], [-0.2, 0.65], [0.85, -0.55]]],
+};
+const ICON_FOR = { 'Supplier invoice': 'page', 'New email': 'mail', 'Stock request': 'box', 'Payroll week': 'coin', 'Access request': 'key', 'Weekly figures': 'bars' };
+const cuteChip = (ctx, text, x, y, done, alpha, size) => {
+  ctx.globalAlpha = alpha;
+  ctx.font = `600 ${size + 1}px Fredoka, Inter, sans-serif`;
+  const ch = size * 3, cw = ctx.measureText(text).width + ch + size * 1.2;
+  const left = x - cw / 2;
+  ctx.shadowColor = 'rgba(31, 111, 208, .28)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 6;
+  ctx.fillStyle = done ? '#2f8fe6' : '#fff';
+  ctx.beginPath(); ctx.roundRect(left, y - ch / 2, cw, ch, ch / 2); ctx.fill();
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.strokeStyle = done ? '#fff' : '#cfe8fb'; ctx.lineWidth = 2; ctx.stroke();
+  const bx = left + ch / 2, r = ch * 0.36;
+  ctx.fillStyle = done ? '#fff' : '#dff1fd';
+  ctx.beginPath(); ctx.arc(bx, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#1f6fd0'; ctx.lineWidth = Math.max(size * 0.13, 1.4); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ICONS[done ? 'check' : ICON_FOR[text] || 'page'].forEach(path => {
+    ctx.beginPath();
+    path.forEach(([px, py], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, bx + px * r * 0.55, y + py * r * 0.55));
+    ctx.stroke();
+  });
+  ctx.fillStyle = done ? '#fff' : '#14284b';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, left + ch, y + 1);
+  ctx.globalAlpha = 1;
+};
+
 const chip = (ctx, text, x, y, done, alpha, size) => {
+  if (day()) { cuteChip(ctx, text, x, y, done, alpha, size); return; }
   ctx.globalAlpha = alpha;
   ctx.font = `600 ${size}px Inter, system-ui, sans-serif`;
   const label = done ? `✓  ${text}` : text;
@@ -160,11 +197,50 @@ const chip = (ctx, text, x, y, done, alpha, size) => {
   ctx.globalAlpha = 1;
 };
 
+const diskLayer = document.createElement('canvas');
 const pointer = { x: 0, y: 0 };
 addEventListener('pointermove', e => {
   pointer.x = e.clientX / innerWidth - 0.5;
   pointer.y = e.clientY / innerHeight - 0.5;
 }, { passive: true });
+
+// One soft round dot per colour, drawn once and reused
+const bubbles = {};
+const bubble = color => {
+  if (!bubbles[color]) {
+    const c = bubbles[color] = document.createElement('canvas');
+    c.width = c.height = 16;
+    const g = c.getContext('2d');
+    g.fillStyle = color;
+    g.beginPath(); g.arc(8, 8, 7, 0, Math.PI * 2); g.fill();
+  }
+  return bubbles[color];
+};
+// Twinkling stars and little moons around the marble
+const GLINTS = [[-2.9, -1.5, 0.16], [-1.7, -2.15, 0.1], [2.2, -1.75, 0.17], [3.1, -0.85, 0.1], [2.6, 1.45, 0.13], [-2.4, 1.6, 0.11], [0.7, 2.05, 0.09], [-3.5, 0.55, 0.08]];
+const sparkle = (ctx, cx, cy, R, alpha) => {
+  const t = performance.now() / 1000;
+  ctx.globalAlpha = alpha;
+  GLINTS.forEach(([x, y, size], i) => {
+    const s = R * size * (0.75 + 0.35 * Math.sin(t * 2 + i * 1.7)), px = cx + x * R, py = cy + y * R;
+    ctx.fillStyle = i % 3 ? '#5bb8e8' : '#2f8fe6';
+    ctx.beginPath();
+    ctx.moveTo(px, py - s);
+    ctx.quadraticCurveTo(px, py, px + s, py); ctx.quadraticCurveTo(px, py, px, py + s);
+    ctx.quadraticCurveTo(px, py, px - s, py); ctx.quadraticCurveTo(px, py, px, py - s);
+    ctx.fill();
+  });
+  [[1.9, 0.5, 0.13, '#9fd6f8'], [2.45, -0.33, 0.09, '#2f8fe6'], [1.55, 0.8, 0.065, '#5bb8e8']].forEach(([r, speed, size, color], i) => {
+    const a = t * speed + i * 2.2;
+    const x = cx + Math.cos(a) * r * R, y = cy + Math.sin(a) * r * R * 0.62;
+    if (Math.sin(a) < 0 && Math.hypot(x - cx, y - cy) < R * 1.15) return;
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(x, y, R * size, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, .6)';
+    ctx.beginPath(); ctx.arc(x - R * size * 0.3, y - R * size * 0.3, R * size * 0.28, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+};
 
 // The black hole: light on black by night, the same thing in ink on white by day
 const drawDisk = (ctx, w, h, cx, cy, R, k, dt, ink) => {
@@ -185,10 +261,10 @@ const drawDisk = (ctx, w, h, cx, cy, R, k, dt, ink) => {
 
   const tilt = -0.09, cos = Math.cos(tilt), sin = Math.sin(tilt);
   const dot = (x, y, size, color, alpha) => {
-    ctx.globalAlpha = ink ? Math.min(alpha * 1.5, 1) : alpha;
+    ctx.globalAlpha = ink ? Math.min(alpha * 1.25, 1) : alpha;
     ctx.fillStyle = color;
-    const grain = ink ? size * 1.3 : size;
-    ctx.fillRect(cx + x * cos - y * sin, cy + x * sin + y * cos, grain, grain);
+    if (!ink) { ctx.fillRect(cx + x * cos - y * sin, cy + x * sin + y * cos, size, size); return; }
+    ctx.drawImage(bubble(color), cx + x * cos - y * sin, cy + x * sin + y * cos, size * 2.1, size * 2.1);
   };
   // Soft streaks of light under the particles so the disk reads as one glowing band
   const streaks = (from, to, lensed) => {
@@ -196,24 +272,25 @@ const drawDisk = (ctx, w, h, cx, cy, R, k, dt, ink) => {
     ctx.lineWidth = Math.max(R * 0.07, 2);
     for (let n = 0; n < 12; n++) {
       const r = R * (1.4 + n * 0.17);
-      ctx.strokeStyle = `rgba(${ink ? (n < 4 ? '9, 22, 54' : '31, 111, 208') : n < 4 ? '205, 235, 255' : '91, 184, 232'}, ${(0.11 - n * 0.0075) * (ink ? 2.2 : 1)})`;
+      ctx.strokeStyle = `rgba(${ink ? (n < 4 ? '47, 143, 230' : '143, 205, 246') : n < 4 ? '205, 235, 255' : '91, 184, 232'}, ${(0.11 - n * 0.0075) * (ink ? 2.2 : 1)})`;
       ctx.beginPath(); ctx.ellipse(cx, cy, r, r * 0.17, tilt, from, to); ctx.stroke();
     }
     if (!lensed) return;
     for (let n = 0; n < 6; n++) {
-      ctx.strokeStyle = `rgba(${ink ? '20, 52, 112' : '190, 228, 252'}, ${(0.16 - n * 0.024) * (ink ? 2.2 : 1)})`;
+      ctx.strokeStyle = `rgba(${ink ? '91, 184, 232' : '190, 228, 252'}, ${(0.16 - n * 0.024) * (ink ? 2.2 : 1)})`;
       ctx.beginPath(); ctx.arc(cx, cy, R * (1.08 + n * 0.075), Math.PI + tilt, Math.PI * 2 + tilt); ctx.stroke();
     }
   };
   streaks(Math.PI, Math.PI * 2, true);   // far side and the bent light above
   const front = [];
   ctx.globalCompositeOperation = blend;
-  disk.forEach(d => {
+  disk.forEach((d, n) => {
     d.a += d.s * dt;
+    if (ink && n % 2) return;   // fewer, rounder
     const x = Math.cos(d.a) * d.r * R, z = Math.sin(d.a) * d.r;
     const y = (z * 0.17 + d.wob) * R;
     const color = ink
-      ? (d.r < 1.9 ? '#050c20' : d.r < 2.7 ? '#173a78' : '#1f74d4')
+      ? (d.r < 1.9 ? '#2468c8' : d.r < 2.7 ? '#4aa8ee' : '#9fd6f8')
       : d.r < 1.9 ? '#ffffff' : d.r < 2.7 ? '#bfe6fb' : '#5bb8e8';
     const alpha = clamp(1.15 - (d.r - 1.35) / 2.9, 0.15, 0.9);
     if (z >= 0) { front.push([x, y, d.size, color, alpha]); return; }
@@ -229,16 +306,24 @@ const drawDisk = (ctx, w, h, cx, cy, R, k, dt, ink) => {
 
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
-  ctx.fillStyle = ink ? '#030812' : '#000';
+  ctx.fillStyle = '#000';
+  if (ink) {
+    ctx.fillStyle = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.05, cx, cy, R * 1.05);
+    ctx.fillStyle.addColorStop(0, '#6cc0f4'); ctx.fillStyle.addColorStop(0.5, '#2a77d2'); ctx.fillStyle.addColorStop(1, '#1a3f86');
+  }
   ctx.beginPath(); ctx.arc(cx, cy, R * 0.98, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = ink ? '#5bb8e8' : 'rgba(220, 242, 255, .85)';
-  ctx.lineWidth = Math.max(R * 0.016, 1);
+  ctx.strokeStyle = ink ? '#fff' : 'rgba(220, 242, 255, .85)';
+  ctx.lineWidth = Math.max(R * (ink ? 0.07 : 0.016), 1);
   ctx.shadowColor = '#5bb8e8'; ctx.shadowBlur = 22;
   ctx.beginPath(); ctx.arc(cx, cy, R * 1.01, 0, Math.PI * 2); ctx.stroke();
   ctx.shadowBlur = 0;
   if (ink) {   // the thin outer ring of bent light
-    ctx.strokeStyle = '#14346c'; ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.arc(cx, cy, R * 1.075, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#9fd6f8'; ctx.lineWidth = Math.max(R * 0.035, 1.5);
+    ctx.beginPath(); ctx.arc(cx, cy, R * 1.08, 0, Math.PI * 2); ctx.stroke();
+    // The shine that makes it look like a marble
+    ctx.fillStyle = 'rgba(255, 255, 255, .42)';
+    ctx.beginPath(); ctx.ellipse(cx - R * 0.46, cy - R * 0.55, R * 0.24, R * 0.13, -0.7, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx - R * 0.68, cy - R * 0.28, R * 0.05, 0, Math.PI * 2); ctx.fill();
   }
 
   streaks(0, Math.PI, false);            // near side passes in front of the hole
@@ -251,12 +336,8 @@ const drawHole = (dt, first) => {
   const p = still ? 0 : progress(home);
   const { ctx, w, h } = fit(hole);
   const light = day();
-  if (light) {
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.fillStyle = `rgba(0, 0, 0, ${first ? 1 : 0.45})`;
-    ctx.fillRect(0, 0, w, h);
-    ctx.globalCompositeOperation = 'source-over';
-  } else {
+  if (light) ctx.clearRect(0, 0, w, h);
+  else {
     ctx.fillStyle = first ? '#03050b' : 'rgba(3, 5, 11, .42)';   // leftover light makes motion trails
     ctx.fillRect(0, 0, w, h);
   }
@@ -268,7 +349,21 @@ const drawHole = (dt, first) => {
   const R = Math.min(w, h) * (wide ? 0.135 : 0.15) * (1 + k * k * (light ? 1.5 : 5));
 
   flare = Math.max(flare - dt * 1.5, 0);
-  drawDisk(ctx, w, h, cx, cy, R, k, dt, light);
+  if (light) {
+    if (diskLayer.width !== hole.width || diskLayer.height !== hole.height) {
+      diskLayer.width = hole.width;
+      diskLayer.height = hole.height;
+    }
+    const lc = diskLayer.getContext('2d');
+    lc.setTransform(ctx.getTransform());
+    lc.globalCompositeOperation = 'destination-out';
+    lc.fillStyle = `rgba(0, 0, 0, ${first ? 1 : 0.5})`;
+    lc.fillRect(0, 0, w, h);
+    lc.globalCompositeOperation = 'source-over';
+    drawDisk(lc, w, h, cx, cy, R, k, dt, true);
+    ctx.drawImage(diskLayer, 0, 0, w, h);
+    sparkle(ctx, cx, cy, R, clamp(1 - p * 3));
+  } else drawDisk(ctx, w, h, cx, cy, R, k, dt, false);
 
   // The Hartwell mark sits in the middle as the AI
   if (mark.complete && mark.naturalWidth) {
@@ -298,7 +393,8 @@ const drawHole = (dt, first) => {
     const near = clamp((job.r - 0.75) / 0.6);
     const behind = depth < 0 && Math.hypot(x - cx, y - cy) < R * 1.2;
     const born = clamp((3.15 - job.r) / 0.35);
-    if (!behind) chip(ctx, job.from, keep(x, 70), y, false, near * born * fade, size * (0.75 + near * 0.25));
+    const bob = light ? Math.sin(performance.now() / 600 + job.a) * 4 : 0;
+    if (!behind) chip(ctx, job.from, keep(x, 80), y + bob, false, near * born * fade, size * (0.75 + near * 0.25));
   });
   for (let i = results.length - 1; i >= 0; i--) {
     const out = results[i];
@@ -331,7 +427,7 @@ const drawWords = () => {
 const TAU = Math.PI * 2;
 const SKY = [91, 184, 232], NAVY = [38, 68, 122], SLATE = [30, 42, 68], PAPER = [238, 242, 248], DEEP = [20, 29, 50];
 const LIGHT = [0.38, 0.84, 0.39];
-const DAY_TONES = new Map([[NAVY, [36, 70, 132]], [SLATE, [214, 224, 240]], [DEEP, [228, 235, 246]], [PAPER, [252, 253, 255]]]);
+const DAY_TONES = new Map([[NAVY, [52, 118, 206]], [SKY, [104, 198, 242]], [SLATE, [214, 234, 251]], [DEEP, [226, 241, 253]], [PAPER, [252, 254, 255]]]);
 const FACES = [
   [[0, 1, 0], [[0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1]]],
   [[0, -1, 0], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]],
@@ -379,7 +475,8 @@ const makeScene = (ctx, { yaw, pitch, scale, cx, cy, at = [0, 0, 0] }) => {
       }
       ctx.closePath();
       ctx.fillStyle = f.fill; ctx.fill();
-      ctx.strokeStyle = day() ? 'rgba(20, 40, 75, .24)' : 'rgba(190, 226, 252, .22)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = day() ? 'rgba(255, 255, 255, .9)' : 'rgba(190, 226, 252, .22)'; ctx.lineWidth = day() ? 1.8 : 1; ctx.stroke();
     });
     list.length = 0;
   };
@@ -430,7 +527,7 @@ const drawStory = dt => {
   });
 
   const light = day();
-  const road = light ? [214, 224, 240] : SLATE;
+  const road = light ? [214, 234, 251] : SLATE;
   if (light) {
     const grid = 'rgba(31, 111, 208, .13)';
     for (let x = -11.5; x <= 12; x += 1.5) s.line([x, -1.1, -5.5], [x, -1.1, 5.5], grid, 0.025, -2);
@@ -613,7 +710,7 @@ const drawHub = dt => {
       const t = (hum * 0.5 + i * 0.17) % 1;
       s.box(st.x * t, -0.4, st.z * t, 0.35, 0.22, 0.35, day() ? NAVY : PAPER, 0, 1);
     }
-    s.box(st.x, -0.5, st.z, 1.9, 0.4, 1.9, day() ? [214, 224, 240] : SLATE);
+    s.box(st.x, -0.5, st.z, 1.9, 0.4, 1.9, day() ? [214, 234, 251] : SLATE);
     const rise = 0.4 + ease(st.on) * 1.1;
     s.box(st.x, -0.1, st.z, 1.2, rise, 1.2, st.on > 0.9 ? SKY : NAVY, 2);
   });
