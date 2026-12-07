@@ -50,22 +50,34 @@
   </header>
 
   <main>
-    <!-- Hero: particle black hole; scrolling falls into it -->
+    <!-- Hero: watch one example message being handled -->
     <section id="home" class="space" data-dark>
-      <div class="stage">
-        <canvas id="hole" aria-hidden="true"></canvas>
-        <div class="hero-copy" id="heroCopy">
-          <p class="kicker" data-scramble>Hartwell Digital · AI &amp; software studio</p>
-          <h1><span>automate.</span><span>build.</span><span>launch.</span></h1>
-          <div class="hero-foot">
-            <p>Automations, business tools and websites. From the first idea to going live.</p>
-            <div class="actions">
-              <a href="#contact" class="btn solid">Start a project <b aria-hidden="true">→</b></a>
-              <a href="#work" class="btn line">See the work</a>
-            </div>
+      <div class="wide hero">
+        <div class="hero-copy">
+          <p class="kicker" data-scramble>Hartwell Digital · AI automation company</p>
+          <h1><span>AI that does</span><span>your <em>busywork.</em></span></h1>
+          <p class="lead">A message comes in. The AI reads it, picks out what matters and does the routine steps. Your team gets the finished result.</p>
+          <div class="actions">
+            <a href="#contact" class="btn solid">Automate a task <b aria-hidden="true">→</b></a>
+            <a href="#warp" class="btn line">Watch a whole morning</a>
           </div>
         </div>
-        <p class="hint" aria-hidden="true">scroll</p>
+
+        <div class="agent" id="agent">
+          <div class="picks" id="picks" role="group" aria-label="Choose an example">
+            <button type="button">Supplier invoice</button>
+            <button type="button">Low stock</button>
+            <button type="button">Client question</button>
+          </div>
+          <div class="mailcard">
+            <p class="from"><b id="from"></b><span id="subject"></span></p>
+            <p class="body" id="body"></p>
+          </div>
+          <p class="status-line" id="state"><i></i><span></span></p>
+          <dl class="fields" id="fields"></dl>
+          <ul class="acts" id="acts"></ul>
+          <p class="note">Example with made-up details</p>
+        </div>
       </div>
     </section>
 
@@ -73,20 +85,20 @@
     <section id="about" class="approach">
       <div class="stage">
         <div class="wide">
-          <p class="kicker">Approach</p>
-          <p class="manifesto" id="manifesto">We take the tasks your team repeats every day and turn them into software. One studio, led by one builder: you talk to the person who writes the code, so nothing gets lost between your idea and the launch.</p>
+          <p class="kicker">Why it matters</p>
+          <p class="manifesto" id="manifesto">That message above is the kind of task your team repeats every day. We turn those tasks into software that reads, sorts and records, and asks a person when a decision is needed. You talk to the one who builds it, so nothing gets lost on the way.</p>
           <p class="by">Led by Howell S. Valeros · <a class="link" href="https://howell-portfolio-production.up.railway.app/" target="_blank" rel="noopener">View portfolio ↗</a></p>
         </div>
       </div>
     </section>
 
-    <!-- Services: the cubes reshape for each one -->
+    <!-- Services: a product screen for each one -->
     <section id="services" class="services">
       <div class="stage">
         <div class="wide svc">
           <div>
             <p class="kicker">Services</p>
-            <h2 class="display">One studio, from idea to live.</h2>
+            <h2 class="display">What it takes to make that work.</h2>
             <ol class="list" id="list">
               <li class="on"><span>01</span><div><h3>AI automation</h3><p>Workflows that read, sort and route information so your team does not have to.</p></div></li>
               <li><span>02</span><div><h3>Business tools</h3><p>Web apps for inventory, procurement, payroll or tickets, with sign-in and access control.</p></div></li>
@@ -94,7 +106,35 @@
               <li><span>04</span><div><h3>Hosting &amp; upkeep</h3><p>We put it online, connect your domain and keep it running.</p></div></li>
             </ol>
           </div>
-          <canvas id="cubes" aria-hidden="true"></canvas>
+          <div class="demo" id="demo" aria-hidden="true">
+            <!-- 01 automation flow -->
+            <div class="screen on">
+              <p class="screen-bar"><i></i><i></i><i></i><span>automation</span></p>
+              <ol class="nodes">
+                <li><b>Trigger</b>A new email arrives</li>
+                <li class="ai"><b>AI</b>Reads it and pulls out the details</li>
+                <li><b>Action</b>Saves the record</li>
+                <li><b>Notify</b>Tells the right person</li>
+              </ol>
+            </div>
+            <!-- 02 business tool -->
+            <div class="screen">
+              <p class="screen-bar"><i></i><i></i><i></i><span>business tool</span></p>
+              <div class="tiles"><div><small>Requests</small><u></u></div><div><small>Approved</small><u></u></div><div><small>Stock</small><u></u></div></div>
+              <div class="bars"><s style="--h:45%"></s><s style="--h:70%"></s><s style="--h:55%"></s><s style="--h:88%"></s><s style="--h:62%"></s><s style="--h:96%"></s><s style="--h:74%"></s></div>
+              <div class="rows-demo"><u></u><u></u><u></u></div>
+            </div>
+            <!-- 03 website -->
+            <div class="screen">
+              <p class="screen-bar"><i></i><i></i><i></i><span>yourcompany.com</span></p>
+              <div class="site"><div class="s-nav"><u></u><u></u></div><div class="s-hero"><u></u><u></u><em></em></div><div class="s-cards"><div></div><div></div><div></div></div></div>
+            </div>
+            <!-- 04 hosting -->
+            <div class="screen">
+              <p class="screen-bar"><i></i><i></i><i></i><span>hosting</span></p>
+              <ul class="status"><li>Website<span>Online</span></li><li>Domain<span>Connected</span></li><li>Secure connection<span>On</span></li><li>Latest update<span>Deployed</span></li></ul>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -102,6 +142,7 @@
     <section id="process" class="process">
       <div class="wide">
         <p class="kicker">Process</p>
+        <h2 class="display">How your task gets there.</h2>
         <ol class="steps">
           <li class="reveal"><span>01</span><h3>Tell us the problem</h3><p>Show us the task that takes too long, or the website you need.</p></li>
           <li class="reveal"><span>02</span><h3>We plan it together</h3><p>We agree on what to build and what to do first.</p></li>
@@ -114,15 +155,16 @@
     <section id="work" class="block">
       <div class="pin">
       <div class="wrap">
-        <p class="eyebrow">Work</p>
+        <p class="eyebrow">Proof</p>
         <h2>Finished work</h2>
-        <p class="sub">A set of connected tools for ARC+ Design and Construction. Figures and names in the screenshots are hidden.</p>
+        <p class="sub">Four tools built for ARC+ Design and Construction. Select a screen to see it larger. Figures and names are hidden.</p>
         <div class="work">
           <figure class="project reveal">
             <div class="shot">
               <img src="img/arc-gateway.jpg" alt="ARC+ Gateway screen" class="on">
               <img src="img/arc-gateway-2.jpg" alt="" loading="lazy">
               <img src="img/arc-gateway-3.jpg" alt="" loading="lazy">
+              <button class="open" type="button">View screens</button>
             </div>
             <figcaption><h3>Gateway</h3><p>One branded sign-in for the company's tools.</p><span class="tag">Finished</span></figcaption>
           </figure>
@@ -131,6 +173,7 @@
               <img src="img/arc-inventory.jpg" alt="ARC+ Inventory screen" class="on">
               <img src="img/arc-inventory-2.jpg" alt="" loading="lazy">
               <img src="img/arc-inventory-3.jpg" alt="" loading="lazy">
+              <button class="open" type="button">View screens</button>
             </div>
             <figcaption><h3>Inventory</h3><p>Tracks materials and stock in one place.</p><span class="tag">Finished</span></figcaption>
           </figure>
@@ -139,6 +182,7 @@
               <img src="img/arc-procurement.jpg" alt="ARC+ Procurement screen" class="on">
               <img src="img/arc-procurement-2.jpg" alt="" loading="lazy">
               <img src="img/arc-procurement-3.jpg" alt="" loading="lazy">
+              <button class="open" type="button">View screens</button>
             </div>
             <figcaption><h3>Procurement</h3><p>Procurement and financial transaction documents.</p><span class="tag">Finished</span></figcaption>
           </figure>
@@ -147,23 +191,39 @@
               <img src="img/arc-payroll.jpg" alt="ARC+ Payroll screen" class="on">
               <img src="img/arc-payroll-2.jpg" alt="" loading="lazy">
               <img src="img/arc-payroll-3.jpg" alt="" loading="lazy">
+              <button class="open" type="button">View screens</button>
             </div>
             <figcaption><h3>Payroll</h3><p>Payroll preparation for the company's team.</p><span class="tag">Finished</span></figcaption>
           </figure>
         </div>
-        <div class="dots" id="dots"></div>
+        <div class="tabs" id="tabs" role="group" aria-label="Choose a project"></div>
       </div>
       </div>
     </section>
 
-    <!-- Vortex: repeated tasks fall in, then the screen turns white -->
+    <!-- Watch it work: scrolling lets the AI clear a task list -->
     <section id="warp" class="warp" data-dark>
       <div class="stage">
-        <canvas id="vortex" aria-hidden="true"></canvas>
-        <p class="caption" id="cap1">Every task you repeat…</p>
-        <p class="caption" id="cap2">…can run on its own.</p>
+        <div class="board">
+          <div class="board-head">
+            <div>
+              <p class="kicker">That was one message</p>
+              <h2>An ordinary morning, automated.</h2>
+            </div>
+            <p class="count"><b id="done">0</b> of 6 done</p>
+          </div>
+          <ul id="tasks">
+            <li><i></i><span>A supplier invoice arrives</span><em>Read and filed</em></li>
+            <li><i></i><span>Stock is running low</span><em>Purchase request drafted</em></li>
+            <li><i></i><span>A client asks a question</span><em>Reply prepared for review</em></li>
+            <li><i></i><span>Payroll week closes</span><em>Payslips prepared</em></li>
+            <li><i></i><span>An access request comes in</span><em>Sent for approval</em></li>
+            <li><i></i><span>The week ends</span><em>Report written</em></li>
+          </ul>
+          <p class="note">Example workflow</p>
+        </div>
         <div class="flash" id="flash">
-          <p class="kicker">From idea to working software</p>
+          <p class="kicker">That is AI automation</p>
           <p class="statement">Less busywork.<br>More business.</p>
         </div>
       </div>
@@ -172,7 +232,14 @@
     <section id="contact" class="contact" data-dark>
       <div class="wide">
         <p class="kicker">Contact</p>
-        <h2 class="giant">Let's build it.</h2>
+        <h2 class="giant">Which task first?</h2>
+        <div class="chips" id="chips">
+          <button type="button">Supplier invoices</button>
+          <button type="button">Stock requests</button>
+          <button type="button">Client questions</button>
+          <button type="button">Payroll preparation</button>
+          <button type="button">Weekly reports</button>
+        </div>
         <div class="contact-grid">
           <div>
             <div class="mailrow">
@@ -203,6 +270,28 @@
       </div>
     </section>
   </main>
+
+  <!-- The thread that ties the page together -->
+  <nav class="thread" id="thread" aria-label="Page sections">
+    <i id="threadFill"></i>
+    <a href="#home"><span>One message</span></a>
+    <a href="#about"><span>Why it matters</span></a>
+    <a href="#services"><span>What we build</span></a>
+    <a href="#process"><span>How we do it</span></a>
+    <a href="#work"><span>Proof</span></a>
+    <a href="#warp"><span>A whole morning</span></a>
+    <a href="#contact"><span>Your task</span></a>
+  </nav>
+
+  <dialog class="viewer" id="viewer" aria-label="Screenshot viewer">
+    <img id="viewImg" src="" alt="">
+    <div class="viewer-bar">
+      <button type="button" id="prev" aria-label="Previous screen">←</button>
+      <p id="viewCap"></p>
+      <button type="button" id="next" aria-label="Next screen">→</button>
+      <button type="button" id="close">Close</button>
+    </div>
+  </dialog>
 
   <script src="script.js"></script>
 </body>
