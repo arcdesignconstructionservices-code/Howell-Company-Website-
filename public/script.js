@@ -239,101 +239,135 @@ const drawDisk = (ctx, w, h, cx, cy, R, k, dt) => {
   ctx.globalCompositeOperation = 'source-over';
 };
 
-// Day: a navy core inside flat rings, clean lines on white
-const TILT = -0.13, SQUASH = 0.3;
-const RINGS = [[1.58, 1.74, '#5bb8e8'], [1.84, 1.86, '#1f6fd0'], [2.06, 2.52, 'rgba(91, 184, 232, .13)'], [2.52, 2.535, '#bcd3ee'], [2.96, 2.97, '#dbe5f2']];
-// A point on a ring of radius r
-const orbit = (cx, cy, r, a) => {
-  const x = Math.cos(a) * r, y = Math.sin(a) * r * SQUASH;
-  return [cx + x * Math.cos(TILT) - y * Math.sin(TILT), cy + x * Math.sin(TILT) + y * Math.cos(TILT)];
-};
-// Circuit lines running out from the core, in core radii
-const TRACES = [
-  [[-1, -0.55], [-1.75, -1.3], [-2.9, -1.3]], [[-1, 0.6], [-1.6, 1.2], [-3.2, 1.2]],
-  [[1, -0.55], [1.75, -1.3], [3.1, -1.3]], [[1, 0.6], [1.6, 1.2], [2.9, 1.2]],
-  [[-0.35, -1.05], [-0.35, -1.7], [-1.3, -2.45]], [[0.4, -1.05], [0.4, -1.55], [1.25, -2.4]],
-];
-const drawTraces = (ctx, cx, cy, R) => {
-  TRACES.forEach((line, n) => {
-    const pts = line.map(([x, y]) => [cx + x * R, cy + y * R]);
-    ctx.strokeStyle = '#c3d7ee'; ctx.lineWidth = 1.2;
-    ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p))); ctx.stroke();
-    const end = pts[pts.length - 1];
-    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1f6fd0'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(...end, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    // A pulse travels in on half the lines and out on the rest
-    let t = (turned * 0.35 + n * 0.23) % 1;
-    if (n % 2) t = 1 - t;
-    const seg = Math.min(Math.floor((1 - t) * 2), 1), f = (1 - t) * 2 - seg;
-    ctx.fillStyle = '#1f6fd0';
-    ctx.beginPath(); ctx.arc(lerp(pts[seg][0], pts[seg + 1][0], f), lerp(pts[seg][1], pts[seg + 1][1], f), 2.8, 0, Math.PI * 2); ctx.fill();
-  });
-};
-const drawDial = (ctx, cx, cy, R) => {
-  ctx.strokeStyle = '#9fbbe0'; ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let i = 0; i < 90; i++) {
-    const a = i / 90 * Math.PI * 2 + turned * 0.08;
-    const out = i % 5 ? 1.17 : 1.23;
-    ctx.moveTo(cx + Math.cos(a) * R * 1.11, cy + Math.sin(a) * R * 1.11);
-    ctx.lineTo(cx + Math.cos(a) * R * out, cy + Math.sin(a) * R * out);
-  }
-  ctx.stroke();
-  [[1.32, 0.4, 1.5, '#1f6fd0', 3], [1.32, 3.3, 0.8, '#5bb8e8', 3], [1.42, 2, 2.2, '#c3d7ee', 1]].forEach(([r, from, length, color, width], n) => {
-    const a = from + turned * (n % 2 ? -0.35 : 0.25);
-    ctx.strokeStyle = color; ctx.lineWidth = width;
-    ctx.beginPath(); ctx.arc(cx, cy, R * r, a, a + length); ctx.stroke();
-  });
-};
-// What happens to every task, named under the core
-const drawSteps = (ctx, cx, cy, R, alpha) => {
-  ctx.globalAlpha = alpha;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  [[-1.75, 'READ', 'what arrived'], [0, 'SORT', 'where it goes'], [1.75, 'SEND', 'the finished work']].forEach(([x, name, note], i) => {
-    const px = cx + x * R, py = cy + R * 1.95;
-    ctx.strokeStyle = '#c3d7ee'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(cx + x * R * 0.35, cy + R * 1.46); ctx.lineTo(px, py - 16); ctx.stroke();
-    ctx.fillStyle = '#14284b';
-    ctx.beginPath(); ctx.arc(px, py - 16, 11, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.font = '700 11px Inter, system-ui, sans-serif'; ctx.fillText(i + 1, px, py - 15.5);
-    ctx.fillStyle = '#14284b'; ctx.font = '700 12px Inter, system-ui, sans-serif'; ctx.fillText(name, px, py + 8);
-    ctx.fillStyle = '#55678a'; ctx.font = '500 11px Inter, system-ui, sans-serif'; ctx.fillText(note, px, py + 24);
-  });
-  ctx.globalAlpha = 1;
-};
-
+// Day: a solid 3D AI at work. Documents circle in, finished work stacks up in four places
+const OUTPUTS = [['Records', -2.5], ['Approvals', -0.65], ['Replies', 0.65], ['Reports', 2.5]];   // angle round the core
 let turned = 0;
-const drawRings = (ctx, cx, cy, R, dt) => {
+const drawCore = (ctx, cx, cy, R, dt, fade) => {
   turned += dt;
-  const half = (from, to) => RINGS.forEach(([inner, outer, color]) => {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, R * outer, R * outer * SQUASH, TILT, from, to);
-    ctx.ellipse(cx, cy, R * inner, R * inner * SQUASH, TILT, to, from, true);
-    ctx.closePath(); ctx.fill();
+  const s = makeScene(ctx, {
+    yaw: -0.45 + Math.sin(turned * 0.22) * 0.3 + pointer.x * 0.55,
+    pitch: 0.5 + pointer.y * 0.22,
+    scale: R * 1.02, cx, cy, at: [0, 0.1, 0],
   });
-  // Signals running round: only those on the asked side
-  const signals = near => [[1.66, 0.7, '#14284b'], [1.85, -0.45, '#1f6fd0'], [2.53, 0.3, '#1f6fd0'], [2.965, -0.22, '#5bb8e8']].forEach(([r, speed, color], n) => {
-    for (let i = 0; i < 2; i++) {
-      const a = turned * speed + n * 1.7 + i * Math.PI;
-      if ((Math.sin(a) >= 0) !== near) continue;
-      ctx.fillStyle = color;
-      ctx.beginPath(); ctx.arc(...orbit(cx, cy, R * r, a), Math.max(R * 0.04, 2.5), 0, Math.PI * 2); ctx.fill();
+
+  // Floor: a tiled plane that fades with distance, then soft shadows
+  for (let n = -5; n <= 5; n++) {
+    for (let m = -5; m < 5; m++) {
+      const fall = 1 - Math.hypot(n, m + 0.5) / 5.6;
+      if (fall <= 0) continue;
+      const color = `rgba(31, 111, 208, ${(fall * 0.3).toFixed(3)})`;
+      s.line([n * 0.8, -1.46, m * 0.8], [n * 0.8, -1.46, (m + 1) * 0.8], color, 0.02, -4);
+      s.line([m * 0.8, -1.46, n * 0.8], [(m + 1) * 0.8, -1.46, n * 0.8], color, 0.02, -4);
+    }
+  }
+  s.draw();
+  const shade = (x, z, r) => {
+    const [px, py, , k] = s.project(x, -1.45, z);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r * k);
+    g.addColorStop(0, 'rgba(20, 40, 75, .20)'); g.addColorStop(1, 'rgba(20, 40, 75, 0)');
+    ctx.save(); ctx.translate(px, py); ctx.scale(1, 0.5); ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, r * k, 0, TAU); ctx.fill(); ctx.restore();
+  };
+  shade(0, 0, 2.8);
+  OUTPUTS.forEach(([, a]) => shade(Math.cos(a) * 3.1, Math.sin(a) * 3.1, 1.1));
+
+  // Measured circles and a track out to each destination
+  [[2.1, 'rgba(31, 111, 208, .45)'], [3.5, 'rgba(31, 111, 208, .22)']].forEach(([r, color]) => {
+    for (let i = 0; i < 60; i++) {
+      const a = i / 60 * TAU, b = (i + 0.7) / 60 * TAU;
+      s.line([Math.cos(a) * r, -1.45, Math.sin(a) * r], [Math.cos(b) * r, -1.45, Math.sin(b) * r], color, 0.025, -3);
     }
   });
+  OUTPUTS.forEach(([, a], n) => {
+    const x = Math.cos(a) * 3.1, z = Math.sin(a) * 3.1;
+    const ox = -Math.sin(a) * 0.17, oz = Math.cos(a) * 0.17;
+    [1, -1].forEach(side => s.line([ox * side, -1.42, oz * side], [x + ox * side, -1.42, z + oz * side], '#7fb0e6', 0.045, -2));
+    const t = (turned * 0.4 + n * 0.27) % 1;
+    [t, (t + 0.5) % 1].forEach(at => s.box(x * at, -1.45, z * at, 0.24, 0.16, 0.24, SKY, -1, 0, -a));
+  });
+  s.draw();
 
-  drawTraces(ctx, cx, cy, R);
-  half(Math.PI, Math.PI * 2);
-  signals(false);
-  const core = ctx.createLinearGradient(cx, cy - R, cx, cy + R);
-  core.addColorStop(0, '#1d3866'); core.addColorStop(1, '#0f1f3d');
-  ctx.fillStyle = core;
-  ctx.shadowColor = 'rgba(20, 40, 75, .28)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 18;
-  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
-  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-  drawDial(ctx, cx, cy, R);
-  half(0, Math.PI);
-  signals(true);
+  // The processor the AI stands on
+  s.box(0, -1.45, 0, 2.7, 0.25, 2.7, SLATE, 0);
+  [-0.8, -0.27, 0.27, 0.8].forEach(o => [-1.5, 1.5].forEach(side => {
+    s.box(o, -1.45, side, 0.22, 0.12, 0.34, NAVY, 0);
+    s.box(side, -1.45, o, 0.34, 0.12, 0.22, NAVY, 0);
+  }));
+  s.box(0, -1.2, 0, 2.1, 0.32, 2.1, NAVY, 1);
+  s.box(0, -0.88, 0, 1.5, 0.16, 1.5, SKY, 2);
+  s.draw();
+
+  // Destinations: stacks of finished work that keep growing
+  const towers = near => OUTPUTS.forEach(([, a], n) => {
+    const x = Math.cos(a) * 3.1, z = Math.sin(a) * 3.1;
+    if ((z >= 0) !== near) return;
+    s.box(x, -1.45, z, 0.95, 0.18, 0.95, NAVY);
+    const high = 2 + (Math.floor(turned * 0.8) + n) % 3;
+    for (let i = 0; i < high; i++) s.box(x, -1.24 + i * 0.2, z, 0.7, 0.15, 0.7, SKY);
+  });
+  // Documents on their way in
+  const papers = near => jobs.forEach((job, n) => {
+    const x = Math.cos(job.a) * job.r * 0.95, z = Math.sin(job.a) * job.r * 0.95;
+    if ((z >= 0) !== near || job.r > 3.1) return;
+    const y = 0.15 + Math.sin(turned * 1.6 + n * 2) * 0.12;
+    const size = clamp((job.r - 0.6) / 1.2);
+    s.box(x, y, z, 0.62 * size, 0.07, 0.8 * size, PAPER, 1, 0, job.a);
+    s.box(x, y + 0.07, z, 0.4 * size, 0.02, 0.1 * size, SKY, 2, 1, job.a);
+  });
+
+  towers(false); papers(false); s.draw();
+
+  // The AI itself: a turning cube with the Hartwell mark
+  const lift = Math.sin(turned * 1.3) * 0.08;
+  const scan = -0.35 + lift + (Math.sin(turned * 1.7) + 1) * 0.68;
+  const ring = near => {
+    for (let i = 0; i < 48; i++) {
+      const a = i / 48 * TAU, b = (i + 1) / 48 * TAU;
+      if ((Math.sin((a + b) / 2) >= 0) !== near) continue;
+      s.line([Math.cos(a) * 1.3, scan, Math.sin(a) * 1.3], [Math.cos(b) * 1.3, scan, Math.sin(b) * 1.3], '#2f8fe0', 0.05, near ? 2 : 0);
+    }
+  };
+  const bits = near => {
+    for (let i = 0; i < 18; i++) {
+      const a = i * 2.4 + turned * (0.12 + (i % 3) * 0.05), r = 1.7 + (i % 5) * 0.45;
+      const z = Math.sin(a) * r;
+      if ((z >= 0) !== near) continue;
+      const size = 0.08 + (i % 4) * 0.035;
+      s.box(Math.cos(a) * r, -0.4 + ((i * 0.37 + turned * 0.12) % 2.6), z, size, size, size, i % 3 ? SKY : NAVY, 1, 0, turned + i);
+    }
+  };
+  ring(false); bits(false); s.draw();
+  s.box(0, -0.4 + lift, 0, 1.35, 1.35, 1.35, NAVY, 1, 0, turned * 0.5);
+  s.draw();
+  if (mark.complete && mark.naturalWidth) {
+    const [px, py, , k] = s.project(0, 0.27 + lift, 0);
+    const mh = k * 0.95 * (1 + flare * 0.12), mw = mh * 164 / 186;
+    ctx.shadowColor = '#5bb8e8'; ctx.shadowBlur = 10 + flare * 30;
+    ctx.drawImage(mark, px - mw / 2, py - mh / 2, mw, mh);
+    ctx.shadowBlur = 0;
+  }
+  ring(true); towers(true); papers(true); bits(true);
+  // Finished pieces rising out of the top
+  results.forEach(out => {
+    const rise = 1 - Math.pow(1 - clamp(out.age / 3.2), 3);
+    s.box(out.side * rise * 0.9, 1 + rise * 1.15, 0, 0.34, 0.34, 0.34, SKY, 3, 0, out.age * 2);
+  });
+  s.draw();
+
+  ctx.globalAlpha = R < 80 ? 0 : fade;   // phones are too small for name tags
+  const text = 13;
+  ctx.font = `600 ${text}px Inter, system-ui, sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  OUTPUTS.forEach(([name, a]) => {
+    const [px, py] = s.project(Math.cos(a) * 3.1, -0.08, Math.sin(a) * 3.1);
+    const tw = ctx.measureText(name).width + text * 1.6, th = text * 2;
+    ctx.fillStyle = '#14284b';
+    ctx.beginPath(); ctx.roundRect(px - tw / 2, py - th / 2, tw, th, 6); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.fillText(name, px, py + 0.5);
+  });
+  ctx.globalAlpha = 1;
+  return s;
 };
 
 const drawHole = (dt, first) => {
@@ -348,21 +382,20 @@ const drawHole = (dt, first) => {
 
   const k = ease(p);
   const wide = w > 960;
-  const cx = lerp(wide ? w * 0.69 : w * 0.5, w * 0.5, k) + pointer.x * 18;
+  const cx = lerp(wide ? w * (light ? 0.72 : 0.69) : w * 0.5, w * 0.5, k) + pointer.x * 18;
   const cy = lerp(wide ? h * 0.52 : h * 0.29, h * (light ? 0.43 : 0.5), k) + pointer.y * 12;
   const R = Math.min(w, h) * (wide ? 0.135 : 0.15) * (1 + k * k * (light ? 1.5 : 5));
 
   flare = Math.max(flare - dt * 1.5, 0);
-  if (light) {
-    drawRings(ctx, cx, cy, R, dt);
-    if (wide) drawSteps(ctx, cx, cy, R, clamp(1 - p * 3));
-  } else drawDisk(ctx, w, h, cx, cy, R, k, dt);
+  let scene = null;
+  if (light) scene = drawCore(ctx, cx, cy, R, dt, clamp(1 - p * 3));
+  else drawDisk(ctx, w, h, cx, cy, R, k, dt);
 
   // The Hartwell mark sits in the middle as the AI
-  if (mark.complete && mark.naturalWidth) {
+  if (!light && mark.complete && mark.naturalWidth) {
     const mh = R * 0.92 * (1 + flare * 0.1), mw = mh * 164 / 186;
     ctx.shadowColor = '#5bb8e8';
-    ctx.shadowBlur = light ? flare * 30 : 14 + flare * 36;
+    ctx.shadowBlur = 14 + flare * 36;
     ctx.drawImage(mark, cx - mw / 2, cy - mh / 2, mw, mh);
     ctx.shadowBlur = 0;
   }
@@ -380,7 +413,9 @@ const drawHole = (dt, first) => {
       results.push({ text: job.to, age: 0, side: swallowed % 2 ? -1 : 1 });
     }
     const depth = Math.sin(job.a);
-    const [x, y] = light ? orbit(cx, cy, job.r * R, job.a) : [cx + Math.cos(job.a) * job.r * R, cy + depth * job.r * R * 0.4];
+    const [x, y] = light
+      ? scene.project(Math.cos(job.a) * job.r * 0.95, 0.65, Math.sin(job.a) * job.r * 0.95)
+      : [cx + Math.cos(job.a) * job.r * R, cy + depth * job.r * R * 0.4];
     // Shrink and fade as it is pulled in; hide while it passes behind the hole
     const near = clamp((job.r - 0.75) / 0.6);
     const behind = depth < 0 && Math.hypot(x - cx, y - cy) < R * 1.2;
@@ -394,7 +429,7 @@ const drawHole = (dt, first) => {
     if (t >= 1) { results.splice(i, 1); continue; }
     const rise = 1 - Math.pow(1 - t, 3);
     const x = cx + out.side * rise * R * 0.9;
-    const y = cy - R * (0.9 + rise * 1.7);
+    const y = cy - R * (light ? 1.5 + rise * 1.2 : 0.9 + rise * 1.7);
     chip(ctx, out.text, keep(x, 80), y, true, Math.min(t * 6, 1 - (t - 0.7) / 0.3, 1) * fade, size);
   }
 
@@ -441,12 +476,18 @@ const makeScene = (ctx, { yaw, pitch, scale, cx, cy, at = [0, 0, 0] }) => {
   };
   const list = [];
   // x and z are the centre of the box, y is its bottom
-  const box = (x, y, z, w, h, d, base, layer = 1, glow = 0) => {
+  const box = (x, y, z, w, h, d, base, layer = 1, glow = 0, rot = 0) => {
+    const rc = Math.cos(rot), rs = Math.sin(rot);
+    const swing = (dx, dz) => [dx * rc - dz * rs, dx * rs + dz * rc];
     const bright = day();
     const color = (bright && DAY_TONES.get(base)) || base;
-    FACES.forEach(([n, corners]) => {
+    FACES.forEach(([face, corners]) => {
+      const [nx, nz] = swing(face[0], face[2]), n = [nx, face[1], nz];
       if (turn(...n)[2] <= 0.001) return;
-      const pts = corners.map(([i, j, k]) => project(x + (i - 0.5) * w, y + j * h, z + (k - 0.5) * d));
+      const pts = corners.map(([i, j, k]) => {
+        const [dx, dz] = swing((i - 0.5) * w, (k - 0.5) * d);
+        return project(x + dx, y + j * h, z + dz);
+      });
       const lit = glow || (bright ? 0.68 : 0.5) + (bright ? 0.4 : 0.55) * Math.max(n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2], 0);
       list.push({ layer, pts, depth: pts.reduce((s, p) => s + p[2], 0) / 4, fill: `rgb(${color.map(c => Math.min(Math.round(c * lit), 255)).join()})` });
     });
