@@ -13,7 +13,7 @@ const themeBtn = $('theme');
 const setTheme = theme => {
   root.dataset.theme = theme;
   $('favicon').href = `img/favicon-${theme}.svg`;
-  $('themeColor').content = theme === 'dark' ? '#03050b' : '#f6f5f2';
+  $('themeColor').content = theme === 'dark' ? '#03050b' : '#f7f9fd';
   themeBtn.setAttribute('aria-label', `Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`);
 };
 setTheme(root.dataset.theme);
@@ -130,7 +130,10 @@ const JOBS = [
 const jobs = JOBS.map(([from, to], i) => ({ from, to, r: 1.25 + i * 0.4, a: i * 2.4 }));
 const results = [{ text: JOBS[5][1], age: 1.1, side: 1 }];
 const mark = new Image();
-mark.src = 'img/mark-dark.svg';
+mark.src = 'img/mark-dark.svg';        // white, for dark backgrounds
+const markDay = new Image();
+markDay.src = 'img/mark-light.svg';    // navy, for the light page
+const day = () => root.dataset.theme === 'light';
 let swallowed = 0, flare = 0;
 
 const chip = (ctx, text, x, y, done, alpha, size) => {
@@ -138,11 +141,11 @@ const chip = (ctx, text, x, y, done, alpha, size) => {
   ctx.font = `600 ${size}px Inter, system-ui, sans-serif`;
   const label = done ? `✓  ${text}` : text;
   const cw = ctx.measureText(label).width + size * 2, ch = size * 2.5;
-  ctx.fillStyle = done ? '#5bb8e8' : 'rgba(13, 22, 40, .88)';
-  ctx.strokeStyle = done ? '#5bb8e8' : 'rgba(190, 228, 252, .45)';
+  ctx.fillStyle = done ? '#5bb8e8' : day() ? '#ffffff' : 'rgba(13, 22, 40, .88)';
+  ctx.strokeStyle = done ? '#5bb8e8' : day() ? 'rgba(20, 40, 75, .25)' : 'rgba(190, 228, 252, .45)';
   ctx.lineWidth = 1;
   ctx.beginPath(); ctx.roundRect(x - cw / 2, y - ch / 2, cw, ch, ch / 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = done ? '#04101f' : '#fff';
+  ctx.fillStyle = done ? '#04101f' : day() ? '#14284b' : '#fff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(label, x, y + 0.5);
@@ -158,9 +161,13 @@ addEventListener('pointermove', e => {
 const drawHole = (dt, first) => {
   const p = still ? 0 : progress(home);
   const { ctx, w, h } = fit(hole);
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.fillStyle = first ? '#03050b' : 'rgba(3, 5, 11, .42)';   // leftover light makes motion trails
+  const light = day();
+  const blend = light ? 'source-over' : 'lighter';   // adding light only shows on dark
+  // Fading the last frame instead of wiping it makes the motion trails
+  ctx.globalCompositeOperation = light ? 'destination-out' : 'source-over';
+  ctx.fillStyle = light ? `rgba(0, 0, 0, ${first ? 1 : 0.5})` : first ? '#03050b' : 'rgba(3, 5, 11, .42)';
   ctx.fillRect(0, 0, w, h);
+  ctx.globalCompositeOperation = 'source-over';
 
   const k = ease(p);
   const wide = w > 960;
@@ -168,7 +175,7 @@ const drawHole = (dt, first) => {
   const cy = lerp(wide ? h * 0.52 : h * 0.29, h * 0.5, k) + pointer.y * 12;
   const R = Math.min(w, h) * (wide ? 0.135 : 0.15) * (1 + k * k * 5);
 
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = light ? '#2f6fd6' : '#fff';
   stars.forEach(s => {
     const dx = (s.x * w - cx) * (1 + k * s.z), dy = (s.y * h - cy) * (1 + k * s.z);
     ctx.globalAlpha = 0.2 + s.z * 0.6;
@@ -177,7 +184,7 @@ const drawHole = (dt, first) => {
   ctx.globalAlpha = 1;
 
   const glow = ctx.createRadialGradient(cx, cy, R * 0.9, cx, cy, R * 3);
-  glow.addColorStop(0, 'rgba(91, 184, 232, .10)');
+  glow.addColorStop(0, light ? 'rgba(91, 184, 232, .28)' : 'rgba(91, 184, 232, .10)');
   glow.addColorStop(1, 'rgba(91, 184, 232, 0)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, w, h);
@@ -190,27 +197,27 @@ const drawHole = (dt, first) => {
   };
   // Soft streaks of light under the particles so the disk reads as one glowing band
   const streaks = (from, to, lensed) => {
-    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalCompositeOperation = blend;
     ctx.lineWidth = Math.max(R * 0.07, 2);
     for (let n = 0; n < 12; n++) {
       const r = R * (1.4 + n * 0.17);
-      ctx.strokeStyle = `rgba(${n < 4 ? '205, 235, 255' : '91, 184, 232'}, ${0.11 - n * 0.0075})`;
+      ctx.strokeStyle = `rgba(${n < 4 ? (light ? '47, 111, 214' : '205, 235, 255') : '91, 184, 232'}, ${0.11 - n * 0.0075})`;
       ctx.beginPath(); ctx.ellipse(cx, cy, r, r * 0.17, tilt, from, to); ctx.stroke();
     }
     if (!lensed) return;
     for (let n = 0; n < 6; n++) {
-      ctx.strokeStyle = `rgba(190, 228, 252, ${0.16 - n * 0.024})`;
+      ctx.strokeStyle = `rgba(${light ? '47, 111, 214' : '190, 228, 252'}, ${0.16 - n * 0.024})`;
       ctx.beginPath(); ctx.arc(cx, cy, R * (1.08 + n * 0.075), Math.PI + tilt, Math.PI * 2 + tilt); ctx.stroke();
     }
   };
   streaks(Math.PI, Math.PI * 2, true);   // far side and the bent light above
   const front = [];
-  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalCompositeOperation = blend;
   disk.forEach(d => {
     d.a += d.s * dt;
     const x = Math.cos(d.a) * d.r * R, z = Math.sin(d.a) * d.r;
     const y = (z * 0.17 + d.wob) * R;
-    const color = d.r < 1.9 ? '#ffffff' : d.r < 2.7 ? '#bfe6fb' : '#5bb8e8';
+    const color = d.r < 1.9 ? (light ? '#14284b' : '#ffffff') : d.r < 2.7 ? (light ? '#2f6fd6' : '#bfe6fb') : '#5bb8e8';
     const alpha = clamp(1.15 - (d.r - 1.35) / 2.9, 0.15, 0.9);
     if (z >= 0) { front.push([x, y, d.size, color, alpha]); return; }
     dot(x, y, d.size, color, alpha * 0.55);
@@ -225,9 +232,9 @@ const drawHole = (dt, first) => {
 
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
-  ctx.fillStyle = '#000';
+  ctx.fillStyle = light ? '#14284b' : '#000';
   ctx.beginPath(); ctx.arc(cx, cy, R * 0.98, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = 'rgba(220, 242, 255, .85)';
+  ctx.strokeStyle = light ? '#5bb8e8' : 'rgba(220, 242, 255, .85)';
   ctx.lineWidth = Math.max(R * 0.016, 1);
   ctx.shadowColor = '#5bb8e8'; ctx.shadowBlur = 22;
   ctx.beginPath(); ctx.arc(cx, cy, R * 1.01, 0, Math.PI * 2); ctx.stroke();
@@ -301,6 +308,7 @@ const drawWords = () => {
 const TAU = Math.PI * 2;
 const SKY = [91, 184, 232], NAVY = [38, 68, 122], SLATE = [30, 42, 68], PAPER = [238, 242, 248], DEEP = [20, 29, 50];
 const LIGHT = [0.38, 0.84, 0.39];
+const DAY_TONES = new Map([[NAVY, [56, 104, 196]], [SLATE, [190, 207, 240]], [DEEP, [200, 214, 244]], [PAPER, [250, 252, 255]]]);
 const FACES = [
   [[0, 1, 0], [[0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1]]],
   [[0, -1, 0], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]],
@@ -323,11 +331,13 @@ const makeScene = (ctx, { yaw, pitch, scale, cx, cy, at = [0, 0, 0] }) => {
   };
   const list = [];
   // x and z are the centre of the box, y is its bottom
-  const box = (x, y, z, w, h, d, color, layer = 1, glow = 0) => {
+  const box = (x, y, z, w, h, d, base, layer = 1, glow = 0) => {
+    const bright = day();
+    const color = (bright && DAY_TONES.get(base)) || base;
     FACES.forEach(([n, corners]) => {
       if (turn(...n)[2] <= 0.001) return;
       const pts = corners.map(([i, j, k]) => project(x + (i - 0.5) * w, y + j * h, z + (k - 0.5) * d));
-      const lit = glow || 0.5 + 0.55 * Math.max(n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2], 0);
+      const lit = glow || (bright ? 0.76 : 0.5) + (bright ? 0.3 : 0.55) * Math.max(n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2], 0);
       list.push({ layer, pts, depth: pts.reduce((s, p) => s + p[2], 0) / 4, fill: `rgb(${color.map(c => Math.min(Math.round(c * lit), 255)).join()})` });
     });
   };
@@ -346,16 +356,17 @@ const makeScene = (ctx, { yaw, pitch, scale, cx, cy, at = [0, 0, 0] }) => {
       }
       ctx.closePath();
       ctx.fillStyle = f.fill; ctx.fill();
-      ctx.strokeStyle = 'rgba(190, 226, 252, .22)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.strokeStyle = day() ? 'rgba(20, 40, 75, .22)' : 'rgba(190, 226, 252, .22)'; ctx.lineWidth = 1; ctx.stroke();
     });
     list.length = 0;
   };
   const logo = (x, y, z, size) => {
-    if (!mark.complete || !mark.naturalWidth) return;
+    const img = day() ? markDay : mark;
+    if (!img.complete || !img.naturalWidth) return;
     const [px, py, , k] = project(x, y, z);
     const mh = size * k, mw = mh * 164 / 186;
     ctx.shadowColor = '#5bb8e8'; ctx.shadowBlur = 18;
-    ctx.drawImage(mark, px - mw / 2, py - mh / 2, mw, mh);
+    ctx.drawImage(img, px - mw / 2, py - mh / 2, mw, mh);
     ctx.shadowBlur = 0;
   };
   const label = (x, y, z, text, color, size) => {
@@ -395,11 +406,13 @@ const drawStory = dt => {
     cx: w / 2, cy: h * 0.48, at: [x, 0.4, z],
   });
 
+  const light = day();
+  const road = light ? [196, 207, 228] : SLATE;
   // Belts
-  s.box(-3.25, -0.4, 0, 12.5, 0.4, 2.2, SLATE, 0);
-  s.box(3.4, -0.4, 0, 0.9, 0.4, 8.2, SLATE, 0);
-  LANES.forEach(([, lz]) => s.box(6.7, -0.4, lz, 5.8, 0.4, 1.7, SLATE, 0));
-  for (let n = 0; n < 12; n++) s.box(-9.2 + ((n * 1.05 + belt * 1.4) % 12.4), 0, 0, 0.1, 0.02, 2, NAVY, 0);
+  s.box(-3.25, -0.4, 0, 12.5, 0.4, 2.2, road, 0);
+  s.box(3.4, -0.4, 0, 0.9, 0.4, 8.2, road, 0);
+  LANES.forEach(([, lz]) => s.box(6.7, -0.4, lz, 5.8, 0.4, 1.7, road, 0));
+  for (let n = 0; n < 12; n++) s.box(-9.2 + ((n * 1.05 + belt * 1.4) % 12.4), 0, 0, 0.1, 0.02, 2, light ? [150, 166, 198] : NAVY, 0);
 
   // Inbox: the pile of work waiting
   for (let n = 0; n < 7; n++) s.box(-9.9 + (n % 2) * 0.12, -0.4 + n * 0.28, (n % 3) * 0.1 - 0.1, 1.5, 0.18, 1.7, PAPER);
@@ -438,9 +451,10 @@ const drawStory = dt => {
 
   s.logo(-2.2, 4, 0, 1.5);
   const size = w < 720 ? 11 : 15;
-  s.label(-9.9, 2.4, 0, 'Inbox', '#fff', size);
-  s.label(-2.2, 5.15, 0, 'Hartwell AI', '#9bdcff', size);
-  LANES.forEach(([name, lz]) => s.label(10.3, 1.5, lz, name, '#fff', size));
+  const ink = light ? '#14284b' : '#fff';
+  s.label(-9.9, 2.4, 0, 'Inbox', ink, size);
+  s.label(-2.2, 5.15, 0, 'Hartwell AI', light ? '#1c5fa8' : '#9bdcff', size);
+  LANES.forEach(([name, lz]) => s.label(10.3, 1.5, lz, name, ink, size));
 
   if (cine) beats.forEach((p, i) => {
     const off = i === 3 ? Math.max(3.38 - raw, 0) : Math.abs(raw - (i + 0.36));   // the last line stays
@@ -456,13 +470,13 @@ let shape = 0, spin = 0;
 const MODELS = [
   // AI automation: a processor with work running in and out
   (s, ink, size, drop) => {
-    s.box(0, drop - 0.3, 0, 7, 0.3, 7, DEEP, 0);
+    s.box(0, drop - 0.3, 0, 7, 0.3, 7, day() ? [206, 217, 238] : DEEP, 0);
     [-1.2, 0, 1.2].forEach((o, n) => [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dz], side) => {
       const a = [dx * 1.6 + dz * o, drop + 0.02, dz * 1.6 + dx * o], b = [dx * 3.3 + dz * o, drop + 0.02, dz * 3.3 + dx * o];
       s.line(a, b, 'rgba(91, 184, 232, .45)', 0.09, 0);
       const t = (spin * 0.9 + n * 0.33 + side * 0.21) % 1;
       const f = side % 2 ? t : 1 - t;   // half the signals go in, half come out
-      s.box(lerp(a[0], b[0], f), drop, lerp(a[2], b[2], f), 0.28, 0.18, 0.28, PAPER, 1, 1);
+      s.box(lerp(a[0], b[0], f), drop, lerp(a[2], b[2], f), 0.28, 0.18, 0.28, day() ? NAVY : PAPER, 1, 1);
       s.box(b[0], drop, b[2], 0.5, 0.25, 0.5, NAVY);
     }));
     s.box(0, drop, 0, 3.2, 0.5, 3.2, NAVY, 2);
@@ -489,7 +503,7 @@ const MODELS = [
   },
   // Hosting: servers that stay on
   (s, ink, size, drop) => {
-    s.box(0, drop - 0.5, 0, 7, 0.3, 4, DEEP, 0);
+    s.box(0, drop - 0.5, 0, 7, 0.3, 4, day() ? [206, 217, 238] : DEEP, 0);
     [-1.6, 1.6].forEach((x, r) => {
       for (let n = 0; n < 6; n++) {
         const y = drop - 0.15 + n * 0.72;
@@ -546,8 +560,8 @@ const drawHub = dt => {
     cx: w / 2, cy: h * 0.49,
   });
   for (let n = -8; n <= 8; n += 2) {
-    s.line([n, -0.5, -8], [n, -0.5, 8], 'rgba(91, 184, 232, .09)', 0.04, -1);
-    s.line([-8, -0.5, n], [8, -0.5, n], 'rgba(91, 184, 232, .09)', 0.04, -1);
+    s.line([n, -0.5, -8], [n, -0.5, 8], day() ? 'rgba(47, 111, 214, .18)' : 'rgba(91, 184, 232, .09)', 0.04, -1);
+    s.line([-8, -0.5, n], [8, -0.5, n], day() ? 'rgba(47, 111, 214, .18)' : 'rgba(91, 184, 232, .09)', 0.04, -1);
   }
   const spots = STATIONS.map((name, i) => {
     const a = i / STATIONS.length * TAU;
@@ -557,9 +571,9 @@ const drawHub = dt => {
     s.line([0, -0.3, 0], [st.x, -0.3, st.z], st.on ? 'rgba(91, 184, 232, .75)' : 'rgba(130, 150, 190, .25)', 0.12, 0);
     if (st.on) {
       const t = (hum * 0.5 + i * 0.17) % 1;
-      s.box(st.x * t, -0.4, st.z * t, 0.35, 0.22, 0.35, PAPER, 0, 1);
+      s.box(st.x * t, -0.4, st.z * t, 0.35, 0.22, 0.35, day() ? NAVY : PAPER, 0, 1);
     }
-    s.box(st.x, -0.5, st.z, 1.9, 0.4, 1.9, SLATE);
+    s.box(st.x, -0.5, st.z, 1.9, 0.4, 1.9, day() ? [196, 207, 228] : SLATE);
     const rise = 0.4 + ease(st.on) * 1.1;
     s.box(st.x, -0.1, st.z, 1.2, rise, 1.2, st.on > 0.9 ? SKY : NAVY, 2);
   });
@@ -573,7 +587,7 @@ const drawHub = dt => {
       const [px, py] = s.project(st.x, y, st.z);
       chip(ctx, st.name, clamp(px, 62, w - 62), py, true, 1, small ? 11 : 13);
     } else {
-      s.label(st.x, y, st.z, st.name, 'rgba(255, 255, 255, .6)', small ? 11 : 13);
+      s.label(st.x, y, st.z, st.name, day() ? '#52637f' : 'rgba(255, 255, 255, .6)', small ? 11 : 13);
     }
   });
 
@@ -588,7 +602,7 @@ const drawHub = dt => {
 const header = $('top');
 const darkAreas = [...document.querySelectorAll('[data-dark]')];
 const drawHeader = () => {
-  const over = darkAreas.some(el => {
+  const over = !day() && darkAreas.some(el => {
     const r = el.getBoundingClientRect();
     return r.top <= 39 && r.bottom > 39;
   }) && !(warp.getBoundingClientRect().bottom > 39 && warp.getBoundingClientRect().top <= 39 && flash.style.opacity > 0.5);
@@ -741,6 +755,8 @@ if (still) {
   const once = () => { drawHole(0, true); drawStory(0); drawOrb(0); drawHeader(); drawThread(); };
   once();
   mark.addEventListener('load', once);
+  markDay.addEventListener('load', once);
+  themeBtn.addEventListener('click', once);
   addEventListener('resize', once);
   addEventListener('scroll', once, { passive: true });
 } else {

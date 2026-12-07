@@ -5,13 +5,13 @@
   --space: #03050b;
   --head: 'Space Grotesk', system-ui, sans-serif;
 
-  --bg: #f6f5f2;
-  --alt: #ffffff;
+  --bg: #f7f9fd;
+  --alt: #f7f9fd;
   --card: #ffffff;
-  --line: #e3e1da;
+  --line: #dfe7f5;
   --text: var(--navy);
-  --muted: #52637f;
-  --shadow: rgba(20, 40, 75, .14);
+  --muted: #55678a;
+  --shadow: rgba(40, 84, 168, .16);
   color-scheme: light;
 }
 :root[data-theme="dark"] {
@@ -248,15 +248,59 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 .viewer-bar button { background: none; border: 1px solid rgba(255, 255, 255, .3); border-radius: 999px; color: #fff; font: 600 .85rem 'Inter', system-ui, sans-serif; padding: 7px 15px; cursor: pointer; }
 .viewer-bar button:hover { border-color: var(--sky); }
 
-/* In light mode the dark scenes melt into the page instead of starting with a hard line */
-:root[data-theme="light"] .space, :root[data-theme="light"] .story, :root[data-theme="light"] .warp, :root[data-theme="light"] .contact { position: relative; }
-:root[data-theme="light"] .space::after, :root[data-theme="light"] .story::before, :root[data-theme="light"] .story::after, :root[data-theme="light"] .warp::before, :root[data-theme="light"] .contact::before { content: ""; position: absolute; left: 0; right: 0; height: 180px; z-index: 2; pointer-events: none; background: linear-gradient(var(--from), var(--to)); }
-:root[data-theme="light"] .space::after, :root[data-theme="light"] .story::after { bottom: 0; --from: rgba(246, 245, 242, 0); --to: var(--bg); }
-:root[data-theme="light"] .story::before, :root[data-theme="light"] .warp::before, :root[data-theme="light"] .contact::before { top: 0; --from: var(--bg); --to: rgba(246, 245, 242, 0); }
-
 /* The 3D pictures dissolve towards their top and bottom, so no edge is ever a straight line */
 .story canvas, .warp canvas { -webkit-mask-image: linear-gradient(transparent 3%, #000 24%, #000 80%, transparent 98%); mask-image: linear-gradient(transparent 3%, #000 24%, #000 80%, transparent 98%); }
 .space canvas { -webkit-mask-image: linear-gradient(#000 76%, transparent 99%); mask-image: linear-gradient(#000 76%, transparent 99%); }
+
+/* ---------- Day mode: every scene is light ---------- */
+footer .only-light { display: none; }
+:root[data-theme="light"] footer .only-light { display: block; }
+:root[data-theme="light"] footer .only-dark { display: none; }
+:root[data-theme="light"] .space, :root[data-theme="light"] .story, :root[data-theme="light"] .warp, :root[data-theme="light"] .contact { background: var(--bg); color: var(--navy); --muted: #55678a; --line: #dfe7f5; }
+:root[data-theme="light"] .hero-copy { text-shadow: 0 0 18px var(--bg), 0 0 8px var(--bg); }
+:root[data-theme="light"] h1 em { color: #2488c9; }
+:root[data-theme="light"] .deep { color: var(--navy); text-shadow: 0 0 22px var(--bg), 0 0 10px var(--bg), 0 0 4px var(--bg); }
+:root[data-theme="light"] .btn.solid { background: var(--navy); color: #fff; }
+:root[data-theme="light"] .btn.solid:hover { background: #2488c9; }
+:root[data-theme="light"] .btn.line { color: var(--navy); border-color: rgba(20, 40, 75, .35); }
+:root[data-theme="light"] .field input, :root[data-theme="light"] .field textarea { background: #fff; color: var(--navy); }
+
+/* Soft pools of blue light. Each fades out before the section ends, so no seams */
+:root[data-theme="light"] .space { background: radial-gradient(58% 46% at 72% 24%, rgba(91, 184, 232, .30), transparent 70%), radial-gradient(40% 30% at 8% 40%, rgba(106, 126, 240, .13), transparent 70%), var(--bg); }
+:root[data-theme="light"] .approach { background: radial-gradient(46% 38% at 88% 50%, rgba(91, 184, 232, .20), transparent 70%); }
+:root[data-theme="light"] .story { background: radial-gradient(70% 20% at 50% 50%, rgba(91, 184, 232, .17), transparent 70%), var(--bg); }
+:root[data-theme="light"] .services { background: radial-gradient(45% 20% at 76% 50%, rgba(106, 126, 240, .14), transparent 70%), var(--bg); }
+:root[data-theme="light"] .process { background: radial-gradient(70% 55% at 50% 50%, rgba(91, 184, 232, .13), transparent 70%); }
+:root[data-theme="light"] #work { background: radial-gradient(48% 18% at 70% 50%, rgba(91, 184, 232, .20), transparent 70%); }
+:root[data-theme="light"] .warp { background: radial-gradient(70% 24% at 50% 50%, rgba(91, 184, 232, .20), transparent 70%), var(--bg); }
+:root[data-theme="light"] .flash { background: radial-gradient(60% 50% at 50% 50%, #e3f1fc, var(--bg) 75%); }
+:root[data-theme="light"] .contact { background: radial-gradient(50% 40% at 15% 30%, rgba(91, 184, 232, .18), transparent 70%), radial-gradient(40% 40% at 90% 75%, rgba(106, 126, 240, .13), transparent 70%), var(--bg); }
+
+/* Headline accents */
+:root[data-theme="light"] h1 em, :root[data-theme="light"] .statement, :root[data-theme="light"] .giant { background: linear-gradient(100deg, #14284b 5%, #2563c9 55%, #2ba6dd); -webkit-background-clip: text; background-clip: text; color: transparent; }
+:root[data-theme="light"] h1 em { background-image: linear-gradient(100deg, #2563c9, #2ba6dd); text-shadow: none; }   /* a shadow would paint over the gradient */
+:root[data-theme="light"] .giant { padding-bottom: .08em; }
+:root[data-theme="light"] .kicker, :root[data-theme="light"] .eyebrow { color: #2563c9; }
+
+/* Header, buttons and cards */
+:root[data-theme="light"] .top { background: rgba(255, 255, 255, .72); box-shadow: 0 1px 0 rgba(40, 84, 168, .1); }
+:root[data-theme="light"] .btn.solid, :root[data-theme="light"] .cta-top { background: linear-gradient(100deg, #1d4fae, #2490d4); color: #fff; box-shadow: 0 12px 26px rgba(36, 112, 200, .30); }
+:root[data-theme="light"] .btn.solid:hover { background: linear-gradient(100deg, #163d8a, #1c78b4); }
+:root[data-theme="light"] .btn.line { background: #fff; border-color: var(--line); box-shadow: 0 8px 20px rgba(40, 84, 168, .10); }
+:root[data-theme="light"] .steps { gap: 20px; }
+:root[data-theme="light"] .steps li { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 30px 22px 24px; box-shadow: 0 18px 40px rgba(40, 84, 168, .10); transition: translate .3s, box-shadow .3s; }
+:root[data-theme="light"] .steps li:hover { translate: 0 -6px; box-shadow: 0 26px 50px rgba(40, 84, 168, .18); }
+:root[data-theme="light"] .steps li::before { left: 22px; right: 22px; top: -1px; width: auto; height: 3px; background: linear-gradient(90deg, #2563c9, #2ba6dd); }
+:root[data-theme="light"] .steps li::after { top: -8px; left: 22px; background: #fff; }
+:root[data-theme="light"] .steps span { -webkit-text-stroke-color: #2490d4; margin-bottom: 18px; }
+:root[data-theme="light"] .cine .list li.on, :root[data-theme="light"].cine .list li.on { border-top: 2px solid #2490d4; }
+:root[data-theme="light"].cine .list li:not(.on) { opacity: .45; }
+:root[data-theme="light"] .tabs button[aria-pressed="true"] { background: #fff; border-top-color: #2490d4; border-radius: 0 0 14px 14px; box-shadow: 0 14px 30px rgba(40, 84, 168, .14); padding-inline: 12px; }
+:root[data-theme="light"] .project { box-shadow: 0 34px 70px rgba(40, 84, 168, .22); }
+:root[data-theme="light"] .chips button { background: #fff; box-shadow: 0 6px 16px rgba(40, 84, 168, .09); }
+:root[data-theme="light"] .chips button[aria-pressed="true"] { background: #2490d4; color: #fff; }
+:root[data-theme="light"] form { background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 26px; box-shadow: 0 30px 60px rgba(40, 84, 168, .14); }
+:root[data-theme="light"] .field input, :root[data-theme="light"] .field textarea { background: #f5f8fe; }
 
 .js .reveal { opacity: 0; transform: translateY(26px); transition: opacity .6s, transform .6s; }
 .js .reveal.in { opacity: 1; transform: none; }
