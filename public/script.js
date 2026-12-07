@@ -527,92 +527,6 @@ const drawOrb = dt => {
   });
 };
 
-// ---------- Process: a task climbs from the problem to going live ----------
-const proc = $('process'), climb = $('climb');
-const steps = [...$('steps').children];
-let tick = 0;
-
-// What stands on each step: a message, a plan, a test screen, the live system
-const PROPS = [
-  (s, x, y) => {
-    s.box(x, y + 0.55, 0, 2.1, 1.4, 0.3, PAPER, 2);
-    s.box(x - 0.55, y + 0.25, 0, 0.35, 0.3, 0.3, PAPER, 2);
-    [[1.55, 1.4], [1.15, 1.6], [0.75, 0.9]].forEach(([up, len]) => s.line([x - 0.75, y + up, 0.2], [x - 0.75 + len, y + up, 0.2], '#8292b0', 0.1, 3));
-  },
-  (s, x, y) => {
-    s.box(x, y, 0, 2.2, 0.15, 1.9, PAPER, 2);
-    const at = [[-0.6, -0.4], [0.5, -0.4], [0, 0.45]];
-    at.forEach(([bx, bz], n) => s.box(x + bx, y + 0.15, bz, 0.6, 0.35 + 0.15 * Math.sin(tick * 2 + n * 2), 0.5, n === 2 ? SKY : NAVY, 3));
-    s.line([x - 0.6, y + 0.18, -0.4], [x, y + 0.18, 0.45], '#5bb8e8', 0.08, 2);
-    s.line([x + 0.5, y + 0.18, -0.4], [x, y + 0.18, 0.45], '#5bb8e8', 0.08, 2);
-  },
-  (s, x, y) => {
-    s.box(x, y, 0, 0.9, 0.2, 0.7, NAVY, 2);
-    s.box(x, y + 0.2, 0, 2.2, 1.8, 0.2, PAPER, 2);
-    const done = Math.floor(tick * 1.4) % 4;
-    [1.55, 1.05, 0.55].forEach((up, n) => {
-      s.line([x - 0.25, y + up, 0.14], [x + 0.75, y + up, 0.14], '#8292b0', 0.1, 3);
-      if (n < done) {
-        s.line([x - 0.8, y + up, 0.14], [x - 0.67, y + up - 0.13, 0.14], '#2f8fd0', 0.12, 3);
-        s.line([x - 0.67, y + up - 0.13, 0.14], [x - 0.42, y + up + 0.16, 0.14], '#2f8fd0', 0.12, 3);
-      }
-    });
-  },
-  (s, x, y) => {
-    for (let n = 0; n < 3; n++) {
-      s.box(x, y + n * 0.55, 0, 1.9, 0.45, 1.6, NAVY, 2);
-      s.box(x + 0.6, y + n * 0.55 + 0.14, 0.82, 0.2, 0.18, 0.04, Math.sin(tick * 5 + n * 2) > -0.3 ? [150, 225, 255] : SLATE, 3, 1);
-    }
-  },
-];
-
-const drawProcess = dt => {
-  tick += dt;
-  const cine = root.classList.contains('cine');
-  const raw = clamp(cine ? progress(proc) * 4 : 3.9, 0, 3.999);
-  const idx = Math.floor(raw);
-  const move = idx < 3 ? ease(clamp((raw - idx - 0.55) / 0.45)) : 0;
-  const at = idx + move;
-  const { ctx, w, h } = fit(climb);
-  ctx.clearRect(0, 0, w, h);
-  const small = w < 720;
-  const yaw = -0.34 + pointer.x * 0.08;
-  const column = Math.min(1320, w - 48) / 4;
-  const scale = small ? Math.min(w / 7, h / 7.8) : Math.min(h / 7.8, column / 3.4);
-  const gap = small ? 4.6 : column / (scale * Math.cos(yaw));   // each model sits over its own text
-  const spot = i => ({ x: (i - 1.5) * gap, top: 0.8 + i * 0.5 });
-  const s = makeScene(ctx, {
-    yaw, pitch: 0.36, scale, cx: w / 2, cy: h * 0.47,
-    at: [small ? (at - 1.5) * gap : 0, 2.3, 0],   // phones follow the task
-  });
-  const ink = root.dataset.theme === 'dark' ? '#e6f3ff' : '#14284b';
-
-  for (let i = 0; i < 4; i++) {
-    const { x, top } = spot(i);
-    const reached = at >= i - 0.1;
-    if (i < 3) {
-      const next = spot(i + 1);
-      s.line([x, top, 1.45], [next.x, next.top, 1.45], at >= i + 0.9 ? 'rgba(91, 184, 232, .9)' : 'rgba(130, 150, 190, .35)', 0.1, 4);
-    }
-    s.box(x, 0, 0, 3, top, 2.6, reached ? NAVY : SLATE, 0);
-    s.box(x, top - 0.12, 0, 3.05, 0.12, 2.65, reached ? SKY : NAVY, 1);
-    PROPS[i](s, x, top);
-  }
-
-  // The task itself, hopping up the steps
-  const from = spot(idx), to = spot(Math.min(idx + 1, 3));
-  const hop = Math.sin(move * Math.PI) * 1.6;
-  const tx = lerp(from.x, to.x, move), ty = lerp(from.top, to.top, move) + hop;
-  s.box(tx, ty + 0.05, 1.45, 0.55, 0.55, 0.55, SKY, 5, 1.15);
-  s.draw();
-
-  if (at > 2.9) s.logo(spot(3).x, spot(3).top + 3, 0, 1.3);
-  s.label(tx, ty - 0.45, 1.9, 'Your task', ink, small ? 11 : 13);
-
-  const active = Math.round(at);
-  if (cine) steps.forEach((li, i) => li.classList.toggle('on', i === active));
-};
-
 // ---------- Hub: one AI connected to the routine jobs ----------
 const warp = $('warp'), hub = $('hub'), flash = $('flash');
 const STATIONS = ['Invoices', 'Replies', 'Purchasing', 'Payroll', 'Approvals', 'Reports'];
@@ -787,7 +701,6 @@ const frame = dt => {
   if (onScreen(home)) drawHole(dt);
   if (onScreen(story)) drawStory(dt);
   if (onScreen(services)) drawOrb(dt);
-  if (onScreen(proc)) drawProcess(dt);
   if (root.classList.contains('cine')) {
     if (onScreen(about)) drawWords();
     if (onScreen(warp)) drawHub(dt);
@@ -805,7 +718,6 @@ const setMode = () => {
   if (!on) {
     projects.forEach(card => card.removeAttribute('style'));
     items.forEach(li => li.classList.add('on'));
-    steps.forEach(li => li.classList.add('on'));
     beats.forEach(p => { p.style.opacity = ''; });
     flash.style.opacity = '';
   }
@@ -813,7 +725,7 @@ const setMode = () => {
 setMode();
 
 if (still) {
-  const once = () => { drawHole(0, true); drawStory(0); drawOrb(0); drawProcess(0); drawHeader(); drawThread(); };
+  const once = () => { drawHole(0, true); drawStory(0); drawOrb(0); drawHeader(); drawThread(); };
   once();
   mark.addEventListener('load', once);
   addEventListener('resize', once);
