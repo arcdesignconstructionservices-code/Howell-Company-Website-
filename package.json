@@ -1,8 +1,8 @@
 {
-  "name": "howell-studio-website",
+  "name": "hartwell-digital-website",
   "version": "1.0.0",
   "private": true,
-  "description": "Howell Studio company website (static site)",
+  "description": "Hartwell Digital company website (static site)",
   "scripts": {
     "start": "serve public -l tcp://0.0.0.0:${PORT:-3000}"
   },

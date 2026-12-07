@@ -3,6 +3,27 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 document.getElementById('year').textContent = new Date().getFullYear();
 
+// Light / dark mode: swaps colors (CSS), logos (CSS), tab icon and browser bar color
+const root = document.documentElement;
+const themeBtn = document.getElementById('theme');
+const setTheme = theme => {
+  root.dataset.theme = theme;
+  document.getElementById('favicon').href = `img/favicon-${theme}.svg`;
+  document.getElementById('themeColor').content = theme === 'dark' ? '#0e1726' : '#f6f5f2';
+  themeBtn.setAttribute('aria-label', `Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`);
+};
+setTheme(root.dataset.theme);
+themeBtn.addEventListener('click', () => {
+  const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  setTheme(next);
+  try { localStorage.setItem('theme', next); } catch (e) {}
+});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+  let saved;
+  try { saved = localStorage.getItem('theme'); } catch (err) {}
+  if (!saved) setTheme(e.matches ? 'dark' : 'light');
+});
+
 // Mobile menu
 const burger = document.getElementById('burger');
 const nav = document.getElementById('nav');

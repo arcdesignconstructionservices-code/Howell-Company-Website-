@@ -1,4 +1,4 @@
-# Howell Studio
+# Hartwell Digital
 
 Company website: AI automation and web development. Static HTML, CSS and JavaScript in `public/`.
 
