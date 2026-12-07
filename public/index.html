@@ -5,17 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hartwell Digital — AI Automation Company</title>
   <meta name="description" content="Hartwell Digital builds AI automations and the business tools that run them.">
-  <link rel="icon" type="image/svg+xml" href="img/favicon-light.svg" id="favicon">
+  <link rel="icon" type="image/svg+xml" href="img/favicon-dark.svg" id="favicon">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-  <meta name="theme-color" content="#ffffff" id="themeColor">
+  <meta name="theme-color" content="#03050b" id="themeColor">
   <script>
-    // Set light/dark before the page paints: saved choice first, else the device setting
-    (function () {
-      var saved;
-      try { saved = localStorage.getItem('theme'); } catch (e) {}
-      var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    })();
+    // The site always opens in dark mode; the button switches it for this visit
+    document.documentElement.dataset.theme = 'dark';
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
