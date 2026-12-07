@@ -392,7 +392,7 @@ const drawStory = dt => {
     yaw: (tall ? yaw - 0.75 : yaw) + pointer.x * 0.12,
     pitch: (tall ? 0.78 : 0.56) + pointer.y * 0.06,
     scale: tall ? Math.min(w / 11, h / 19) * (1 + (zoom - 1) * 0.7) : Math.min(w / 23, h / 10.5) * zoom,
-    cx: w / 2, cy: h * 0.44, at: [x, 0.4, z],
+    cx: w / 2, cy: h * 0.48, at: [x, 0.4, z],
   });
 
   // Belts

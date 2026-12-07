@@ -254,6 +254,10 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 :root[data-theme="light"] .space::after, :root[data-theme="light"] .story::after { bottom: 0; --from: rgba(246, 245, 242, 0); --to: var(--bg); }
 :root[data-theme="light"] .story::before, :root[data-theme="light"] .warp::before, :root[data-theme="light"] .contact::before { top: 0; --from: var(--bg); --to: rgba(246, 245, 242, 0); }
 
+/* The 3D pictures dissolve towards their top and bottom, so no edge is ever a straight line */
+.story canvas, .warp canvas { -webkit-mask-image: linear-gradient(transparent 3%, #000 24%, #000 80%, transparent 98%); mask-image: linear-gradient(transparent 3%, #000 24%, #000 80%, transparent 98%); }
+.space canvas { -webkit-mask-image: linear-gradient(#000 76%, transparent 99%); mask-image: linear-gradient(#000 76%, transparent 99%); }
+
 .js .reveal { opacity: 0; transform: translateY(26px); transition: opacity .6s, transform .6s; }
 .js .reveal.in { opacity: 1; transform: none; }
 
