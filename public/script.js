@@ -34,17 +34,9 @@ const setMenu = open => {
 burger.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
 nav.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
 
-// Hero workflow: light up one step at a time
-const steps = [...document.querySelectorAll('#flow li')];
-if (still) {
-  steps.forEach(li => li.classList.add('done'));
-} else {
-  let n = 0;
-  setInterval(() => {
-    n = (n + 1) % (steps.length + 2); // short pause when full
-    steps.forEach((li, i) => li.classList.toggle('done', i < n));
-  }, 900);
-}
+// Hero band: duplicate the words so the loop has no gap
+const track = document.getElementById('track');
+if (!still) track.innerHTML += track.innerHTML;
 
 // Reveal on scroll
 if (!still && 'IntersectionObserver' in window) {
@@ -78,18 +70,6 @@ document.getElementById('form').addEventListener('submit', e => {
   location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 });
 
-// ---------- 3D logo: stacked layers give the "h" thickness; scrolling turns it ----------
-const spin = document.getElementById('spin');
-const DEPTH = 14;
-for (let i = DEPTH; i >= 0; i--) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '-82 -104 164 186');
-  if (i === 0) svg.classList.add('face');
-  svg.style.transform = `translateZ(${(DEPTH / 2 - i) * 2}px)`;
-  svg.innerHTML = '<use href="#h-mark" x="-82" y="-104" width="164" height="186"/>';
-  spin.appendChild(svg);
-}
-
 // ---------- Pinned showcase: scrolling moves through the projects in 3D ----------
 const work = document.getElementById('work');
 const projects = [...work.querySelectorAll('.project')];
@@ -99,9 +79,6 @@ projects.forEach(() => dots.appendChild(document.createElement('i')));
 let ticking = false;
 const draw = () => {
   ticking = false;
-
-  // Logo turns as you scroll: one full turn every 600px
-  spin.style.transform = `rotateX(${Math.sin(scrollY / 200) * 12}deg) rotateY(${-25 + scrollY * 0.6}deg)`;
 
   if (!work.classList.contains('scroll3d')) return;
   const room = work.offsetHeight - (innerHeight - 78);
