@@ -129,15 +129,6 @@ h1 em { font-style: normal; color: var(--sky); }
 .bars s { flex: 1; height: var(--h); border-radius: 6px 6px 0 0; background: linear-gradient(var(--sky), #2f5f95); transform-origin: bottom; transition: transform .8s .2s; }
 .screen:not(.on) .bars s { transform: scaleY(.1); }
 .rows-demo { display: grid; gap: 12px; }
-.s-nav, .s-cards { display: flex; gap: 14px; }
-.s-nav { justify-content: space-between; margin-bottom: 26px; }
-.s-nav u:first-child { width: 90px; }
-.s-nav u:last-child { width: 180px; }
-.s-hero { display: grid; justify-items: center; gap: 14px; padding: 36px 20px; margin-bottom: 18px; border-radius: 14px; background: linear-gradient(135deg, rgba(91, 184, 232, .28), rgba(91, 184, 232, .06)); }
-.s-hero u { width: 70%; height: 18px; background: var(--text); opacity: .75; }
-.s-hero u + u { width: 46%; height: 10px; opacity: .35; }
-.s-hero em { width: 130px; height: 34px; border-radius: 20px; background: var(--sky); }
-.s-cards div { flex: 1; height: 90px; border: 1px solid var(--line); border-radius: 12px; }
 .status { list-style: none; }
 .status li { display: flex; justify-content: space-between; align-items: center; padding: 24px 0; border-bottom: 1px solid var(--line); font-weight: 600; }
 .status span { display: flex; align-items: center; gap: 9px; color: var(--muted); font-weight: 500; }
@@ -257,7 +248,7 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 .cine .space .stage { position: sticky; top: 0; }
 .cine .approach { height: 230vh; }
 .cine .approach .stage { position: sticky; top: 0; height: 100vh; display: grid; align-content: center; padding: 78px 0 0; }
-.cine .services { height: 380vh; }
+.cine .services { height: 300vh; }
 .cine .services .stage { position: sticky; top: 0; height: 100vh; display: grid; align-content: center; padding: 78px 0 0; overflow: hidden; }
 .cine .list li { opacity: .28; transition: opacity .35s; }
 .cine .list li.on { opacity: 1; }
@@ -306,8 +297,6 @@ html:not(.cine) .flash { position: static; padding: 120px 24px; }
   .tiles div { padding: 10px; }
   .bars { height: 90px; margin: 14px 0; }
   .rows-demo { display: none; }
-  .s-hero { padding: 20px; }
-  .s-cards div { height: 54px; }
   .status li { padding: 14px 0; }
   .warp .stage { padding-top: 84px; }
   #tasks { gap: 7px; }

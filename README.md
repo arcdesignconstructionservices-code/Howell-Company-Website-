@@ -1,6 +1,6 @@
 # Hartwell Digital
 
-Company website: AI automation and web development. Static HTML, CSS and JavaScript in `public/`.
+Company website: AI automation. Static HTML, CSS and JavaScript in `public/`.
 
 Run locally: `npm install` then `npm start`.
 
