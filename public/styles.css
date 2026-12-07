@@ -89,11 +89,11 @@ h1 em { font-style: normal; color: var(--sky); }
 .lead { color: var(--muted); font-size: 1.1rem; max-width: 44ch; margin-bottom: 32px; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; }
 
-/* Pill buttons used by the project tabs and task choices */
-.chips, .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
-.chips button, .tabs button { background: none; border: 1px solid rgba(127, 145, 180, .4); border-radius: 999px; color: var(--muted); font: 600 .8rem 'Inter', system-ui, sans-serif; padding: 7px 14px; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
-.chips button:hover, .tabs button:hover { border-color: var(--sky); }
-.chips button[aria-pressed="true"], .tabs button[aria-pressed="true"] { background: var(--sky); border-color: var(--sky); color: #07101f; }
+/* Pill buttons for the task choices */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { background: none; border: 1px solid rgba(127, 145, 180, .4); border-radius: 999px; color: var(--muted); font: 600 .8rem 'Inter', system-ui, sans-serif; padding: 7px 14px; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+.chips button:hover { border-color: var(--sky); }
+.chips button[aria-pressed="true"] { background: var(--sky); border-color: var(--sky); color: #07101f; }
 @keyframes turn { to { transform: rotate(360deg); } }
 
 /* ---------- Approach ---------- */
@@ -157,20 +157,48 @@ html:not(.js) .steps li::before { transform: none; }
 figcaption { padding: 20px 22px 22px; }
 .tag { display: inline-block; margin-top: 12px; padding: 3px 10px; background: var(--sky); color: var(--navy); font-size: .75rem; font-weight: 600; }
 .tabs { display: none; }
-.pin { position: relative; }
-.counter { display: none; }
-.scroll3d .wrap { position: relative; }
-.scroll3d .counter { display: block; position: absolute; right: 0; top: 0; font: 500 .85rem var(--head); letter-spacing: .12em; color: var(--muted); }
-.scroll3d .work, .scroll3d .tabs { position: relative; z-index: 1; }
 .shot { cursor: zoom-in; }
 .open { position: absolute; right: 10px; bottom: 10px; background: rgba(3, 5, 11, .82); color: #fff; border: 1px solid rgba(255, 255, 255, .25); border-radius: 999px; font: 600 .76rem 'Inter', system-ui, sans-serif; padding: 6px 13px; cursor: zoom-in; }
 .open:hover, .open:focus-visible { background: var(--sky); color: #07101f; }
 #work.scroll3d { padding: 0; height: calc(100vh + 210vh); }
 .scroll3d .pin { position: sticky; top: 78px; height: calc(100vh - 78px); display: grid; align-content: center; overflow: hidden; }
-.scroll3d .work { --w: min(900px, 100vw - 40px, (100vh - 436px) * 2); display: block; position: relative; height: calc(var(--w) / 2 + 132px); margin-top: 24px; perspective: 1400px; }
-.scroll3d .project { position: absolute; top: 0; left: 50%; width: var(--w); margin-left: calc(var(--w) / -2); box-shadow: 0 24px 60px var(--shadow); }
+.scroll3d .showcase { width: min(1600px, 100% - 96px); display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 48px; align-items: center; }
+.scroll3d .sub { margin-bottom: 22px; }
+
+/* The list of projects */
+.scroll3d .tabs { display: grid; gap: 0; }
+.tabs button { display: grid; grid-template-columns: 38px 1fr; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 14px 0; color: var(--muted); cursor: pointer; font-family: 'Inter', system-ui, sans-serif; transition: color .25s; }
+.tabs button:hover { color: var(--text); }
+.tabs i { font: 500 .78rem var(--head); font-style: normal; padding-top: 7px; }
+.tabs b { font: 700 1.35rem var(--head); }
+.tabs span { grid-column: 2; font-size: .93rem; max-height: 0; opacity: 0; overflow: hidden; transition: max-height .35s, opacity .35s; }
+.tabs button[aria-pressed="true"] { color: var(--text); border-top-color: var(--sky); }
+.tabs button[aria-pressed="true"] i { color: var(--sky); }
+.tabs button[aria-pressed="true"] span { max-height: 80px; opacity: .75; }
+
+/* The deck of screens */
+.scroll3d .work { --w: min(100% - 132px, (100vh - 320px) * 2.27); display: grid; grid-template-columns: var(--w); justify-content: start; margin: 90px 0 0; perspective: 1800px; transform-style: preserve-3d; }
+.scroll3d .project { grid-area: 1 / 1; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--card); box-shadow: 0 30px 70px var(--shadow); transform-origin: 50% 100%; }
 .scroll3d .project.reveal { transition: none; }
-.scroll3d .tabs { display: flex; justify-content: center; margin-top: 16px; }
+.scroll3d .project::before { content: "ARC+ " attr(data-name) "  ·  Finished"; display: block; padding: 10px 18px 10px 62px; font-size: .8rem; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line);
+  background: radial-gradient(circle 5px at 20px 50%, var(--sky) 98%, transparent) , radial-gradient(circle 5px at 34px 50%, var(--line) 98%, transparent), radial-gradient(circle 5px at 48px 50%, var(--line) 98%, transparent); }
+.scroll3d .project figcaption { display: none; }
+.scroll3d .shot { aspect-ratio: 2.27 / 1; }
+.scroll3d .open { right: 14px; bottom: 14px; font-size: .82rem; padding: 8px 16px; }
+
+@media (max-width: 960px) {
+  .scroll3d .showcase { width: calc(100% - 40px); grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .scroll3d .showcase .intro { display: contents; }
+  .scroll3d .eyebrow { margin-bottom: 8px; }
+  .scroll3d .sub { font-size: .92rem; margin: 0; }
+  .scroll3d .work { --w: min(100% - 48px, (100vh - 420px) * 2.2); order: 1; margin-top: 74px; }
+  .scroll3d .tabs { order: 2; grid-template-columns: repeat(4, auto); justify-content: space-between; margin-top: 26px; position: relative; min-height: 92px; align-content: start; }
+  .scroll3d .tabs button { display: block; border-top-width: 2px; padding: 10px 0 0; }
+  .scroll3d .tabs i { display: none; }
+  .scroll3d .tabs b { font-size: .92rem; }
+  .scroll3d .tabs span { position: absolute; left: 0; right: 0; top: 50px; }
+  .scroll3d .open { right: 8px; bottom: 8px; font-size: .68rem; padding: 4px 10px; }
+}
 
 /* ---------- The connected hub ---------- */
 .warp { background: var(--space); color: #fff; }
@@ -266,7 +294,6 @@ html:not(.cine) .flash { position: static; padding: 120px 24px; }
   .work { grid-template-columns: 1fr; }
   .steps { grid-template-columns: 1fr; }
   .steps li::before { width: 100%; }
-  .tabs button { padding: 6px 10px; font-size: .75rem; }
   .process { padding: 80px 0; }
   h1 { font-size: clamp(2.4rem, 11vw, 3.4rem); margin-bottom: 14px; }
   .lead { font-size: .98rem; margin-bottom: 20px; }

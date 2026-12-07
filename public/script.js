@@ -616,7 +616,9 @@ const tabs = $('tabs');
 projects.forEach((card, i) => {
   const tab = document.createElement('button');
   tab.type = 'button';
-  tab.textContent = card.querySelector('h3').textContent;
+  const name = card.querySelector('h3').textContent;
+  tab.innerHTML = `<i>0${i + 1}</i><b>${name}</b><span>${card.querySelector('figcaption p').textContent}</span>`;
+  card.dataset.name = name;
   tab.addEventListener('click', () => goTo(i));
   tabs.appendChild(tab);
 });
@@ -634,16 +636,23 @@ const drawWork = () => {
   // Ease between cards so each one rests in the middle for a moment
   const raw = (passed / room) * (projects.length - 1);
   const at = Math.floor(raw) + ease(clamp((raw % 1 - 0.2) / 0.6));
+  // A deck in depth: the next screens wait behind, the finished one slides off to the front
   projects.forEach((card, i) => {
     const d = i - at;
-    const far = Math.abs(d);
-    card.style.transform = `translateX(${d * 62}%) translateZ(${-far * 360}px) rotateY(${-d * 38}deg)`;
-    card.style.opacity = far < 1 ? 1 - far * 0.35 : Math.max(0.65 - (far - 1) * 0.65, 0);
-    card.style.zIndex = 100 - Math.round(far * 20);
+    if (d >= 0) {
+      card.style.transform = `translate3d(${d * 44}px, ${-d * 44}px, ${-d * 120}px)`;
+      card.style.opacity = clamp(1 - d * 0.28);
+      card.style.filter = `brightness(${1 - Math.min(d, 2) * 0.28})`;
+    } else {
+      card.style.transform = `translate3d(${d * 18}%, ${-d * 70}%, ${-d * 90}px) rotateX(${d * 28}deg)`;
+      card.style.opacity = clamp(1 + d * 2.1);
+      card.style.filter = '';
+    }
+    card.style.zIndex = d > -0.5 ? 100 - Math.round(Math.abs(d) * 10) : 101;
+    card.style.pointerEvents = Math.abs(d) < 0.5 ? '' : 'none';
   });
   current = Math.round(at);
   [...tabs.children].forEach((tab, i) => tab.setAttribute('aria-pressed', i === current));
-  $('counter').textContent = `0${current + 1} — 0${projects.length}`;
 };
 
 // ---------- Finished work: larger view of the screenshots ----------
