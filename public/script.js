@@ -283,6 +283,8 @@ const drawHole = (dt, first) => {
 
   heroCopy.style.opacity = clamp(1 - p * 2.4);
   heroCopy.style.visibility = p > 0.45 ? 'hidden' : 'visible';
+  $('deep1').style.opacity = clamp(Math.min(p - 0.4, 0.66 - p) / 0.07);
+  $('deep2').style.opacity = clamp(Math.min(p - 0.68, 0.97 - p) / 0.07);
 };
 
 // ---------- Approach: words light up ----------
@@ -294,31 +296,269 @@ const drawWords = () => {
   words.forEach((w, i) => { w.style.opacity = clamp(lit - i, 0.26, 1); });
 };
 
-// ---------- Services: show the screen that matches the active service ----------
-const services = $('services');
-const items = [...$('list').children];
-const screens = [...$('demo').children];
-const drawServices = () => {
-  if (!root.classList.contains('cine')) return;
-  const active = Math.round(progress(services) * (items.length - 1));
-  items.forEach((li, n) => li.classList.toggle('on', n === active));
-  screens.forEach((s, n) => s.classList.toggle('on', n === active));
+// ---------- Story: particles tell how the automation works ----------
+const story = $('story'), swarm = $('swarm');
+const beats = [...$('beats').children];
+const COUNT = innerWidth < 720 ? 1000 : 2200;
+const TAU = Math.PI * 2;
+
+// Each shape gives particle i a home position, in units of the scene size
+const eyeShape = i => {
+  const kind = i % 20;
+  if (kind < 9) {
+    const t = rnd() * 2 - 1;
+    return [t * 1.35, (i % 2 ? 1 : -1) * 0.66 * (1 - t * t) + (rnd() - 0.5) * 0.015, 0];
+  }
+  const a = rnd() * TAU;
+  const r = kind < 17 ? 0.17 + rnd() * 0.25 : 0.09 + rnd() * 0.03;
+  return [Math.cos(a) * r, Math.sin(a) * r, 1];   // 1 = iris, follows the pointer
+};
+const docShape = i => {
+  if (i % 4 === 0) {
+    const t = rnd() * 4, side = Math.floor(t), f = t - side;
+    const edge = [[f * 1.2 - 0.6, -0.8], [0.6, f * 1.6 - 0.8], [0.6 - f * 1.2, 0.8], [-0.6, 0.8 - f * 1.6]][side];
+    return [edge[0], edge[1], 0];
+  }
+  const line = Math.floor(rnd() * 8);
+  const width = [0.5, 0.9, 0.8, 0.95, 0.6, 0.9, 0.75, 0.4][line];
+  return [-0.46 + rnd() * width, -0.58 + line * 0.165 + (rnd() - 0.5) * 0.045, 0];
+};
+const dataShape = i => {
+  const block = i % 12, col = block % 4, row = Math.floor(block / 4);
+  const n = Math.floor(i / 12) % 36;
+  return [-0.93 + col * 0.62 + ((n % 6) - 2.5) * 0.065, -0.5 + row * 0.5 + (Math.floor(n / 6) - 2.5) * 0.055, 0];
+};
+const NODES = [-1.15, -0.383, 0.383, 1.15];
+const flowShape = i => {
+  if (i % 5 < 3) {
+    const a = rnd() * TAU, r = Math.floor(i / 4) % 2 ? 0.2 : 0.2 * Math.sqrt(rnd()) * 0.6;
+    return [NODES[i % 4] + Math.cos(a) * r, Math.sin(a) * r, 0];
+  }
+  const seg = i % 3;
+  return [NODES[seg] + 0.2 + rnd() * (NODES[1] - NODES[0] - 0.4), (rnd() - 0.5) * 0.02, 2];   // 2 = moving along a link
+};
+const motes = Array.from({ length: COUNT }, (_, i) => ({
+  shapes: [eyeShape(i), docShape(i), dataShape(i), flowShape(i)],
+  delay: rnd(), sx: rnd() - 0.5, sy: rnd() - 0.5, size: 1 + rnd() * 1.6,
+}));
+let storyClock = 0;
+
+const drawStory = dt => {
+  storyClock += dt;
+  const { ctx, w, h } = fit(swarm);
+  ctx.clearRect(0, 0, w, h);
+  const cine = root.classList.contains('cine');
+  const raw = clamp(cine ? progress(story) * 4 : 0, 0, 3.999);
+  const idx = Math.floor(raw);
+  const move = idx < 3 ? clamp((raw - idx - 0.62) / 0.38) : 0;
+  const S = Math.min(w * 0.34, h * 0.34);
+  const cx = w / 2, cy = h * 0.46;
+  const scan = Math.sin(storyClock * 1.6) * 0.75;
+
+  ctx.globalCompositeOperation = 'lighter';
+  motes.forEach(m => {
+    const t = ease(clamp(move * 1.5 - m.delay * 0.5));
+    const from = m.shapes[idx], to = m.shapes[Math.min(idx + 1, 3)];
+    const place = ([x, y, kind], stage) => {
+      if (kind === 1) { x += pointer.x * 0.22; y += pointer.y * 0.16; }
+      if (kind === 2) x += ((storyClock * 0.35 + m.delay) % 1 - 0.5) * 0.1;
+      return [x, y, stage];
+    };
+    const a = place(from, idx), b = place(to, Math.min(idx + 1, 3));
+    const burst = Math.sin(t * Math.PI) * 0.9;
+    const x = lerp(a[0], b[0], t) + m.sx * burst;
+    const y = lerp(a[1], b[1], t) + m.sy * burst;
+    const stage = t < 0.5 ? a[2] : b[2];
+    const read = stage === 1 && Math.abs(y - scan) < 0.09;   // the scan line passing over the page
+    const size = (stage === 2 ? 3.4 : m.size) * (read ? 1.6 : 1);
+    ctx.fillStyle = read ? '#ffffff' : m.delay > 0.72 ? '#d6efff' : '#5bb8e8';
+    ctx.globalAlpha = read ? 1 : 0.75;
+    ctx.fillRect(cx + x * S, cy + y * S, size, size);
+  });
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+
+  // Names under the workflow once it has formed
+  const formed = clamp((raw - 2.85) / 0.35);
+  if (formed > 0) {
+    ctx.globalAlpha = formed;
+    ctx.fillStyle = '#fff';
+    ctx.font = `600 ${w < 720 ? 11 : 15}px Inter, system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ['Email', 'AI reads', 'Record', 'Team told'].forEach((name, i) => ctx.fillText(name, cx + NODES[i] * S, cy + S * 0.38));
+    ctx.globalAlpha = 1;
+  }
+  if (cine) beats.forEach((p, i) => { const off = i === 3 ? Math.max(3.38 - raw, 0) : Math.abs(raw - (i + 0.38));   // the last line stays
+    p.style.opacity = clamp(1.7 - off * 3.4); });
 };
 
-// ---------- Watch it work: scrolling clears the task list ----------
-const warp = $('warp'), flash = $('flash'), done = $('done');
-const tasks = [...$('tasks').children];
-const setTasks = k => {
-  tasks.forEach((li, i) => {
-    li.classList.toggle('done', k >= i + 1);
-    li.classList.toggle('busy', k > i && k < i + 1);
-  });
-  done.textContent = Math.min(Math.floor(k), tasks.length);
+// ---------- Services: a sphere of digits, cubes, then a globe ----------
+const services = $('services'), orb = $('orb');
+const items = [...$('list').children];
+const digits = Array.from({ length: 320 }, (_, i) => {
+  const y = 1 - (i / 319) * 2, r = Math.sqrt(1 - y * y), a = i * 2.39996;
+  return [Math.cos(a) * r, y, Math.sin(a) * r, '0123456789<>=/'[i % 14]];
+});
+const voxels = [];
+for (let x = -4; x <= 4; x++) for (let y = -4; y <= 4; y++) for (let z = -4; z <= 4; z++) {
+  const r = Math.hypot(x, y, z);
+  if (r <= 4.35 && r > 3.3) voxels.push([x / 4.3, y / 4.3, z / 4.3]);
+}
+let shape = 0, spin = 0;
+
+const drawOrb = dt => {
+  spin += dt * 0.35;
+  const active = root.classList.contains('cine') ? Math.round(progress(services) * (items.length - 1)) : 0;
+  if (root.classList.contains('cine')) items.forEach((li, n) => li.classList.toggle('on', n === active));
+  shape = dt ? lerp(shape, active, Math.min(dt * 5, 1)) : active;
+  const { ctx, w, h } = fit(orb);
+  ctx.clearRect(0, 0, w, h);
+  const ink = root.dataset.theme === 'dark' ? '#e6f3ff' : '#14284b';
+  const R = Math.min(w, h) * 0.4, cx = w / 2, cy = h / 2;
+  const cos = Math.cos(spin), sin = Math.sin(spin), tc = Math.cos(0.38), ts = Math.sin(0.38);
+  // Turn a point of the unit sphere and put it on screen; far points come out smaller
+  const project = (x, y, z, spread) => {
+    const X = x * cos - z * sin, Z = x * sin + z * cos;
+    const Y = y * tc - Z * ts, D = y * ts + Z * tc;
+    const k = R * spread * (1 + D * 0.16);
+    return [cx + X * k, cy + Y * k, D];
+  };
+  const amount = i => clamp(1.25 - Math.abs(shape - i) * 1.5);
+  const spread = i => 1 + (1 - amount(i)) * 0.7;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  if (amount(0) > 0) {   // AI automation: data being worked through
+    ctx.fillStyle = ink;
+    const tick = Math.floor(spin * 14);
+    digits.forEach(([x, y, z, c], i) => {
+      const [px, py, d] = project(x, y, z, spread(0));
+      ctx.globalAlpha = amount(0) * clamp(0.55 + d * 0.5, 0.12, 1);
+      ctx.font = `600 ${Math.round(R * 0.075 * (1 + d * 0.35))}px 'Space Grotesk', monospace`;
+      ctx.fillText((i + tick) % 23 === 0 ? '✓' : c, px, py);
+    });
+  }
+  if (amount(1) > 0) {   // Business tools: solid building blocks
+    const side = R * 0.17;
+    voxels.map(v => project(v[0], v[1], v[2], spread(1))).sort((a, b) => a[2] - b[2]).forEach(([px, py, d]) => {
+      const s = side * (1 + d * 0.16), x = px - s / 2, y = py - s / 2, lift = s * 0.28;
+      ctx.globalAlpha = amount(1);
+      const light = Math.round(48 + d * 22);
+      ctx.fillStyle = `hsl(203 72% ${light}%)`;
+      ctx.fillRect(x, y, s, s);
+      ctx.fillStyle = `hsl(203 76% ${light + 18}%)`;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + lift, y - lift); ctx.lineTo(x + s + lift, y - lift); ctx.lineTo(x + s, y); ctx.fill();
+      ctx.fillStyle = `hsl(214 62% ${light - 18}%)`;
+      ctx.beginPath(); ctx.moveTo(x + s, y); ctx.lineTo(x + s + lift, y - lift); ctx.lineTo(x + s + lift, y + s - lift); ctx.lineTo(x + s, y + s); ctx.fill();
+    });
+  }
+  if (amount(2) > 0) {   // Hosting: the globe, with signals running round it
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1;
+    const ring = point => {
+      ctx.beginPath();
+      for (let n = 0; n <= 48; n++) {
+        const [px, py] = project(...point(n / 48 * TAU), spread(2));
+        n ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+      }
+      ctx.stroke();
+    };
+    ctx.globalAlpha = amount(2) * 0.4;
+    for (let n = 1; n < 8; n++) {
+      const lat = n / 8 * Math.PI - Math.PI / 2;
+      ring(a => [Math.cos(a) * Math.cos(lat), Math.sin(lat), Math.sin(a) * Math.cos(lat)]);
+    }
+    for (let n = 0; n < 8; n++) {
+      const lon = n / 8 * Math.PI;
+      ring(a => [Math.cos(a) * Math.cos(lon), Math.sin(a), Math.cos(a) * Math.sin(lon)]);
+    }
+    ctx.fillStyle = '#5bb8e8';
+    for (let n = 0; n < 9; n++) {
+      const lat = (n % 7 + 1) / 8 * Math.PI - Math.PI / 2, a = spin * 3 + n * 2.1;
+      const [px, py, d] = project(Math.cos(a) * Math.cos(lat), Math.sin(lat), Math.sin(a) * Math.cos(lat), spread(2));
+      ctx.globalAlpha = amount(2) * clamp(0.7 + d, 0.3, 1);
+      ctx.beginPath(); ctx.arc(px, py, 5, 0, TAU); ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
 };
-const drawRun = () => {
+
+// ---------- White hole: finished work bursts out, then the vortex ----------
+const warp = $('warp'), white = $('white'), flash = $('flash');
+const sparks = Array.from({ length: innerWidth < 720 ? 500 : 1100 }, () => ({ a: rnd() * TAU, t: rnd(), v: 0.15 + rnd() * 0.4, s: 1 + rnd() * 2 }));
+const TONES = ['#5bb8e8', '#9bdcff', '#2f6fd6', '#6a5ae0', '#1f9fb4', '#ffffff'];
+const strands = Array.from({ length: innerWidth < 720 ? 130 : 240 }, () => ({
+  a: rnd() * TAU, from: rnd() * 0.8, len: 0.12 + rnd() * 0.4, width: 1.5 + rnd() * 7, tone: TONES[Math.floor(rnd() * TONES.length)],
+}));
+let whirl = 0;
+const showBetween = (el, p, from, to) => { el.style.opacity = clamp(Math.min(p - from, to - p) / 0.05); };
+
+const drawWhite = dt => {
+  whirl += dt;
   const p = progress(warp);
-  setTasks(clamp((p - 0.04) / 0.68) * tasks.length);
-  flash.style.opacity = clamp((p - 0.8) / 0.12);
+  const { ctx, w, h } = fit(white);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#03050b';
+  ctx.fillRect(0, 0, w, h);
+  const cx = w / 2, cy = h / 2, reach = Math.hypot(w, h) / 2;
+
+  if (p < 0.46) {
+    const grow = clamp(p / 0.44);
+    const R = 14 + Math.pow(grow, 3) * reach * 1.5;
+    ctx.fillStyle = '#d6efff';
+    sparks.forEach(s => {
+      s.t = (s.t + s.v * dt) % 1;
+      const d = R * 0.7 + s.t * reach * 0.8;
+      ctx.globalAlpha = 1 - s.t;
+      ctx.fillRect(cx + Math.cos(s.a) * d, cy + Math.sin(s.a) * d * 0.72, s.s, s.s);
+    });
+    ctx.globalAlpha = 1;
+    const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 2.4);
+    glow.addColorStop(0, '#ffffff');
+    glow.addColorStop(0.36, '#f0f9ff');
+    glow.addColorStop(0.5, 'rgba(91, 184, 232, .45)');
+    glow.addColorStop(1, 'rgba(91, 184, 232, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, w, h);
+    JOBS.forEach(([, done], i) => {
+      const t = (whirl * 0.14 + i / JOBS.length) % 1;
+      const d = R * 0.8 + t * Math.min(w, h) * 0.55, a = i / JOBS.length * TAU + 0.45;
+      const x = clamp(cx + Math.cos(a) * d * 1.35, 80, w - 80);
+      chip(ctx, done, x, cy + Math.sin(a) * d * 0.8, true, Math.min(t * 5, (1 - t) * 3, 1) * clamp(1 - grow * 1.5 + 0.5), w < 720 ? 11 : 14);
+    });
+  } else {
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    const into = clamp((p - 0.46) / 0.4);
+    strands.forEach(s => {
+      const r0 = (s.from + whirl * 0.06) % 1;
+      ctx.strokeStyle = s.tone;
+      ctx.globalAlpha = 0.2 + r0 * 0.4;
+      ctx.lineWidth = s.width * (0.3 + r0);
+      ctx.beginPath();
+      for (let n = 0; n <= 10; n++) {
+        const r = Math.pow(r0 + s.len * n / 10, 1.6) * reach * (1 + into * 0.5);
+        const a = s.a + Math.log(r + 12) * 2.3 - whirl * 0.7;
+        n ? ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r) : ctx.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+      }
+      ctx.stroke();
+    });
+    const heart = ctx.createRadialGradient(cx, cy, 0, cx, cy, reach * (0.12 + into * 0.2));
+    heart.addColorStop(0, '#ffffff');
+    heart.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = heart;
+    ctx.fillRect(0, 0, w, h);
+    // Fade in from the white of the hole
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = clamp(1 - (p - 0.46) / 0.08);
+    ctx.fillStyle = '#f0f9ff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalAlpha = 1;
+  }
+  showBetween($('out1'), p, 0.04, 0.3);
+  showBetween($('out2'), p, 0.57, 0.8);
+  flash.style.opacity = clamp((p - 0.84) / 0.1);
 };
 
 // ---------- Header switches to white text over the dark scenes ----------
@@ -328,7 +568,8 @@ const drawHeader = () => {
   const over = darkAreas.some(el => {
     const r = el.getBoundingClientRect();
     return r.top <= 39 && r.bottom > 39;
-  }) && !(flash.style.opacity > 0.5 && warp.getBoundingClientRect().bottom > 39);
+  }) && !(warp.getBoundingClientRect().bottom > 39 && warp.getBoundingClientRect().top <= 39
+    && (flash.style.opacity > 0.5 || (progress(warp) > 0.33 && progress(warp) < 0.52)));
   header.classList.toggle('on-dark', over);
 };
 
@@ -380,6 +621,7 @@ const drawWork = () => {
   });
   current = Math.round(at);
   [...tabs.children].forEach((tab, i) => tab.setAttribute('aria-pressed', i === current));
+  $('counter').textContent = `0${current + 1} — 0${projects.length}`;
 };
 
 // ---------- Finished work: larger view of the screenshots ----------
@@ -426,10 +668,11 @@ chips.forEach(chip => chip.addEventListener('click', () => {
 // ---------- Run: each scene only draws while it is on screen ----------
 const frame = dt => {
   if (onScreen(home)) drawHole(dt);
+  if (onScreen(story)) drawStory(dt);
+  if (onScreen(services)) drawOrb(dt);
   if (root.classList.contains('cine')) {
     if (onScreen(about)) drawWords();
-    if (onScreen(services)) drawServices();
-    if (onScreen(warp)) drawRun();
+    if (onScreen(warp)) drawWhite(dt);
     drawWork();
   }
   drawHeader();
@@ -444,14 +687,14 @@ const setMode = () => {
   if (!on) {
     projects.forEach(card => card.removeAttribute('style'));
     items.forEach(li => li.classList.add('on'));
-    setTasks(tasks.length);
+    beats.forEach(p => { p.style.opacity = ''; });
     flash.style.opacity = '';
   }
 };
 setMode();
 
 if (still) {
-  const once = () => { drawHole(0, true); drawHeader(); drawThread(); };
+  const once = () => { drawHole(0, true); drawStory(0); drawOrb(0); drawHeader(); drawThread(); };
   once();
   mark.addEventListener('load', once);
   addEventListener('resize', once);

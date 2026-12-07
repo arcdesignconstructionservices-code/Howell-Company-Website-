@@ -60,9 +60,11 @@
           <p class="lead">Emails, invoices and requests go in. The AI does the routine steps and hands your team the finished result.</p>
           <div class="actions">
             <a href="#contact" class="btn solid">Automate a task <b aria-hidden="true">→</b></a>
-            <a href="#warp" class="btn line">Watch a whole morning</a>
+            <a href="#story" class="btn line">See how it works</a>
           </div>
         </div>
+        <p class="deep" id="deep1">Follow one task inside.</p>
+        <p class="deep" id="deep2">Past this point, busywork becomes workflow.</p>
       </div>
     </section>
 
@@ -77,7 +79,20 @@
       </div>
     </section>
 
-    <!-- Services: a product screen for each one -->
+    <!-- Story: one swarm of particles becomes an eye, a document, data, then a workflow -->
+    <section id="story" class="story" data-dark>
+      <div class="stage">
+        <canvas id="swarm" aria-hidden="true"></canvas>
+        <div class="beats" id="beats">
+          <p>The AI watches what comes in.</p>
+          <p>It reads every line.</p>
+          <p>Then it breaks it into data.</p>
+          <p>That is where automation begins.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Services: the sphere changes for each one -->
     <section id="services" class="services">
       <div class="stage">
         <div class="wide svc">
@@ -90,30 +105,7 @@
               <li><span>03</span><div><h3>Hosting &amp; upkeep</h3><p>We put your automations online and keep them running.</p></div></li>
             </ol>
           </div>
-          <div class="demo" id="demo" aria-hidden="true">
-            <!-- 01 automation flow -->
-            <div class="screen on">
-              <p class="screen-bar"><i></i><i></i><i></i><span>automation</span></p>
-              <ol class="nodes">
-                <li><b>Trigger</b>A new email arrives</li>
-                <li class="ai"><b>AI</b>Reads it and pulls out the details</li>
-                <li><b>Action</b>Saves the record</li>
-                <li><b>Notify</b>Tells the right person</li>
-              </ol>
-            </div>
-            <!-- 02 business tool -->
-            <div class="screen">
-              <p class="screen-bar"><i></i><i></i><i></i><span>business tool</span></p>
-              <div class="tiles"><div><small>Requests</small><u></u></div><div><small>Approved</small><u></u></div><div><small>Stock</small><u></u></div></div>
-              <div class="bars"><s style="--h:45%"></s><s style="--h:70%"></s><s style="--h:55%"></s><s style="--h:88%"></s><s style="--h:62%"></s><s style="--h:96%"></s><s style="--h:74%"></s></div>
-              <div class="rows-demo"><u></u><u></u><u></u></div>
-            </div>
-            <!-- 03 hosting -->
-            <div class="screen">
-              <p class="screen-bar"><i></i><i></i><i></i><span>hosting</span></p>
-              <ul class="status"><li>Automations<span>Running</span></li><li>Your tools<span>Connected</span></li><li>Secure connection<span>On</span></li><li>Latest update<span>Deployed</span></li></ul>
-            </div>
-          </div>
+          <canvas id="orb" aria-hidden="true"></canvas>
         </div>
       </div>
     </section>
@@ -137,6 +129,8 @@
         <p class="eyebrow">Proof</p>
         <h2>Finished work</h2>
         <p class="sub">Four tools built for ARC+ Design and Construction. Select a screen to see it larger. Figures and names are hidden.</p>
+        <p class="counter" id="counter" aria-hidden="true">01 — 04</p>
+        <div class="portal" aria-hidden="true"></div>
         <div class="work">
           <figure class="project reveal">
             <div class="shot">
@@ -180,27 +174,12 @@
       </div>
     </section>
 
-    <!-- Watch it work: scrolling lets the AI clear a task list -->
+    <!-- White hole: everything that went in comes back out finished -->
     <section id="warp" class="warp" data-dark>
       <div class="stage">
-        <div class="board">
-          <div class="board-head">
-            <div>
-              <p class="kicker">Task after task</p>
-              <h2>An ordinary morning, automated.</h2>
-            </div>
-            <p class="count"><b id="done">0</b> of 6 done</p>
-          </div>
-          <ul id="tasks">
-            <li><i></i><span>A supplier invoice arrives</span><em>Read and filed</em></li>
-            <li><i></i><span>Stock is running low</span><em>Purchase request drafted</em></li>
-            <li><i></i><span>A client asks a question</span><em>Reply prepared for review</em></li>
-            <li><i></i><span>Payroll week closes</span><em>Payslips prepared</em></li>
-            <li><i></i><span>An access request comes in</span><em>Sent for approval</em></li>
-            <li><i></i><span>The week ends</span><em>Report written</em></li>
-          </ul>
-          <p class="note">Example workflow</p>
-        </div>
+        <canvas id="white" aria-label="Finished tasks burst out of a white hole into a spinning vortex" role="img"></canvas>
+        <p class="deep" id="out1">Everything that went in comes back out. Done.</p>
+        <p class="deep" id="out2">While your team gets on with the real work.</p>
         <div class="flash" id="flash">
           <p class="kicker">That is AI automation</p>
           <p class="statement">Less busywork.<br>More business.</p>
@@ -255,10 +234,11 @@
     <i id="threadFill"></i>
     <a href="#home"><span>The AI</span></a>
     <a href="#about"><span>Why it matters</span></a>
+    <a href="#story"><span>How it works</span></a>
     <a href="#services"><span>What we build</span></a>
     <a href="#process"><span>How we do it</span></a>
     <a href="#work"><span>Proof</span></a>
-    <a href="#warp"><span>A whole morning</span></a>
+    <a href="#warp"><span>Comes out done</span></a>
     <a href="#contact"><span>Your task</span></a>
   </nav>
 
