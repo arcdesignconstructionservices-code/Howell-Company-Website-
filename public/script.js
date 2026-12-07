@@ -641,20 +641,6 @@ const drawHeader = () => {
   header.classList.toggle('on-dark', over);
 };
 
-// ---------- The thread: shows where you are in the story ----------
-const stops = [...$('thread').querySelectorAll('a')];
-const parts = stops.map(a => document.querySelector(a.getAttribute('href')));
-const drawThread = () => {
-  let at = 0;
-  parts.forEach((s, i) => { if (s.getBoundingClientRect().top <= innerHeight * 0.55) at = i; });
-  if (scrollY + innerHeight >= root.scrollHeight - 4) at = parts.length - 1;
-  stops.forEach((a, i) => {
-    a.classList.toggle('past', i <= at);
-    a.classList.toggle('now', i === at);
-  });
-  $('threadFill').style.transform = `scaleY(${at / (parts.length - 1)})`;
-};
-
 // ---------- Finished work: scrolling moves through the projects in 3D ----------
 const work = $('work');
 const projects = [...work.querySelectorAll('.project')];
@@ -766,7 +752,6 @@ const frame = dt => {
   }
   if (root.classList.contains('cine')) fadeEdges();
   drawHeader();
-  drawThread();
 };
 
 // Visitors who turned motion off, and very short screens, get normal stacked sections
@@ -785,7 +770,7 @@ const setMode = () => {
 setMode();
 
 if (still) {
-  const once = () => { drawHole(0, true); drawStory(0); drawOrb(0); drawHeader(); drawThread(); };
+  const once = () => { drawHole(0, true); drawStory(0); drawOrb(0); drawHeader(); };
   once();
   mark.addEventListener('load', once);
   markDay.addEventListener('load', once);
