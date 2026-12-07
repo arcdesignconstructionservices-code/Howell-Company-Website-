@@ -13,7 +13,7 @@ const themeBtn = $('theme');
 const setTheme = theme => {
   root.dataset.theme = theme;
   $('favicon').href = `img/favicon-${theme}.svg`;
-  $('themeColor').content = theme === 'dark' ? '#070b14' : '#f6f5f2';
+  $('themeColor').content = theme === 'dark' ? '#03050b' : '#f6f5f2';
   themeBtn.setAttribute('aria-label', `Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`);
 };
 setTheme(root.dataset.theme);
@@ -696,6 +696,17 @@ chips.forEach(chip => chip.addEventListener('click', () => {
   message.value = filled;
 }));
 
+// ---------- Scenes fade in and out, so a 3D picture is never sliced by the next section ----------
+const SCENES = [[home, $('hole')], [story, floor], [warp, hub]];
+const fadeEdges = () => SCENES.forEach(([section, canvas]) => {
+  const r = section.getBoundingClientRect();
+  if (r.bottom <= 0 || r.top >= innerHeight) return;
+  const enter = clamp(1 - r.top / (innerHeight * 0.6));
+  let leave = clamp((r.bottom / innerHeight - 0.4) / 0.6);
+  if (section === home) leave *= clamp((1 - progress(home)) / 0.16);   // the hole has gone dark before the page moves on
+  canvas.style.opacity = ease(Math.min(enter, leave));
+});
+
 // ---------- Run: each scene only draws while it is on screen ----------
 const frame = dt => {
   if (onScreen(home)) drawHole(dt);
@@ -706,6 +717,7 @@ const frame = dt => {
     if (onScreen(warp)) drawHub(dt);
     drawWork();
   }
+  if (root.classList.contains('cine')) fadeEdges();
   drawHeader();
   drawThread();
 };
@@ -720,6 +732,7 @@ const setMode = () => {
     items.forEach(li => li.classList.add('on'));
     beats.forEach(p => { p.style.opacity = ''; });
     flash.style.opacity = '';
+    SCENES.forEach(([, canvas]) => { canvas.style.opacity = ''; });
   }
 };
 setMode();

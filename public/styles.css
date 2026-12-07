@@ -15,8 +15,8 @@
   color-scheme: light;
 }
 :root[data-theme="dark"] {
-  --bg: #070b14;
-  --alt: #0c1220;
+  --bg: #03050b;
+  --alt: #03050b;
   --card: #111a2c;
   --line: #222f48;
   --text: #ffffff;
@@ -248,6 +248,12 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 .viewer-bar button { background: none; border: 1px solid rgba(255, 255, 255, .3); border-radius: 999px; color: #fff; font: 600 .85rem 'Inter', system-ui, sans-serif; padding: 7px 15px; cursor: pointer; }
 .viewer-bar button:hover { border-color: var(--sky); }
 
+/* In light mode the dark scenes melt into the page instead of starting with a hard line */
+:root[data-theme="light"] .space, :root[data-theme="light"] .story, :root[data-theme="light"] .warp, :root[data-theme="light"] .contact { position: relative; }
+:root[data-theme="light"] .space::after, :root[data-theme="light"] .story::before, :root[data-theme="light"] .story::after, :root[data-theme="light"] .warp::before, :root[data-theme="light"] .contact::before { content: ""; position: absolute; left: 0; right: 0; height: 180px; z-index: 2; pointer-events: none; background: linear-gradient(var(--from), var(--to)); }
+:root[data-theme="light"] .space::after, :root[data-theme="light"] .story::after { bottom: 0; --from: rgba(246, 245, 242, 0); --to: var(--bg); }
+:root[data-theme="light"] .story::before, :root[data-theme="light"] .warp::before, :root[data-theme="light"] .contact::before { top: 0; --from: var(--bg); --to: rgba(246, 245, 242, 0); }
+
 .js .reveal { opacity: 0; transform: translateY(26px); transition: opacity .6s, transform .6s; }
 .js .reveal.in { opacity: 1; transform: none; }
 
@@ -255,6 +261,7 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 .cine .space { height: 290vh; }
 .cine .space .stage { position: sticky; top: 0; }
 .cine .approach { height: 230vh; }
+.cine[data-theme="dark"] .approach { margin-top: -45vh; }   /* the text arrives as the hole fades */
 .cine .approach .stage { position: sticky; top: 0; height: 100vh; display: grid; align-content: center; padding: 78px 0 0; }
 .cine .services { height: 300vh; }
 .cine .services .stage { position: sticky; top: 0; height: 100vh; display: grid; align-content: center; padding: 78px 0 0; overflow: hidden; }
