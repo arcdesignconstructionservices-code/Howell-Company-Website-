@@ -24,99 +24,89 @@
 </head>
 <body>
 
-  <header class="top" id="top">
-    <div class="wrap bar">
-      <a href="#top" class="brand" aria-label="Hartwell Digital, home">
+  <header class="top on-dark" id="top">
+    <div class="bar">
+      <a href="#home" class="brand" aria-label="Hartwell Digital, home">
         <img class="mark only-light" src="img/mark-light.svg" alt="" width="164" height="186">
         <img class="mark only-dark" src="img/mark-dark.svg" alt="" width="164" height="186">
         <img class="word only-light" src="img/wordmark-light.png" alt="" width="334" height="127">
         <img class="word only-dark" src="img/wordmark-dark.png" alt="" width="334" height="127">
       </a>
       <nav id="nav">
+        <a href="#about">Approach</a>
         <a href="#services">Services</a>
-        <a href="#process">Process</a>
         <a href="#work">Work</a>
-        <a href="#about">About</a>
-        <a href="#contact" class="btn small">Start a project</a>
+        <a href="#contact">Contact</a>
       </nav>
-      <button class="theme" id="theme" type="button" aria-label="Switch to dark mode">
-        <svg class="only-light" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-        <svg class="only-dark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-      </button>
-      <button class="burger" id="burger" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
+      <div class="tools">
+        <button class="theme" id="theme" type="button" aria-label="Switch to dark mode">
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        </button>
+        <a href="#contact" class="btn small cta-top">Start a project</a>
+        <button class="burger" id="burger" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
+      </div>
     </div>
   </header>
 
   <main>
-    <section class="hero">
-      <div class="wrap hero-in">
-        <p class="pill"><i></i>AI automation &amp; web development studio</p>
-        <h1>
-          <span class="line"><span>Software that handles</span></span>
-          <span class="line"><span>the <em>busywork.</em></span></span>
-        </h1>
-        <p class="lead">We build the automations, business tools and websites that give your team its hours back.</p>
-        <div class="actions">
-          <a href="#contact" class="btn">Start a project <b aria-hidden="true">→</b></a>
-          <a href="#work" class="btn ghost">See finished work</a>
+    <!-- Hero: particle black hole; scrolling falls into it -->
+    <section id="home" class="space" data-dark>
+      <div class="stage">
+        <canvas id="hole" aria-hidden="true"></canvas>
+        <div class="hero-copy" id="heroCopy">
+          <p class="kicker" data-scramble>Hartwell Digital · AI &amp; software studio</p>
+          <h1><span>automate.</span><span>build.</span><span>launch.</span></h1>
+          <div class="hero-foot">
+            <p>Automations, business tools and websites. From the first idea to going live.</p>
+            <div class="actions">
+              <a href="#contact" class="btn solid">Start a project <b aria-hidden="true">→</b></a>
+              <a href="#work" class="btn line">See the work</a>
+            </div>
+          </div>
         </div>
+        <p class="hint" aria-hidden="true">scroll</p>
       </div>
-      <div class="marquee" aria-hidden="true">
-        <div class="track" id="track">
-          <span>AI automation</span><span>Inventory systems</span><span>Procurement tools</span><span>Payroll tools</span><span>Sign-in gateways</span><span>Company websites</span><span>Ticketing</span><span>Hosting</span>
+    </section>
+
+    <!-- Approach: words light up as you scroll -->
+    <section id="about" class="approach">
+      <div class="stage">
+        <div class="wide">
+          <p class="kicker">Approach</p>
+          <p class="manifesto" id="manifesto">We take the tasks your team repeats every day and turn them into software. One studio, led by one builder: you talk to the person who writes the code, so nothing gets lost between your idea and the launch.</p>
+          <p class="by">Led by Howell S. Valeros · <a class="link" href="https://howell-portfolio-production.up.railway.app/" target="_blank" rel="noopener">View portfolio ↗</a></p>
         </div>
       </div>
     </section>
 
-    <section id="services" class="block">
-      <div class="wrap">
-        <header class="head">
-          <p class="eyebrow">Services</p>
-          <h2 class="huge">Built around how <em>you</em> work.</h2>
-        </header>
-        <div class="bento">
-          <article class="tile ai reveal">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
-            <h3>AI automation</h3>
-            <p>Stop copying, pasting and chasing. Your workflows read, sort and route information on their own.</p>
-            <ul>
-              <li>Read incoming requests</li>
-              <li>Pull out the details</li>
-              <li>Update your records</li>
-              <li>Notify the right person</li>
-            </ul>
-          </article>
-          <article class="tile wide reveal">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 9h18M9 9v11"/></svg>
-            <h3>Business tools</h3>
-            <p>Replace scattered files with one web app for inventory, procurement, payroll or tickets, with sign-in and access control.</p>
-          </article>
-          <article class="tile reveal">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>
-            <h3>Company websites</h3>
-            <p>Fast, clear sites that say who you are. Custom code or WordPress.</p>
-          </article>
-          <article class="tile tint reveal">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 10a4 4 0 0 1 0 8z"/></svg>
-            <h3>Hosting &amp; upkeep</h3>
-            <p>We deploy it, connect your domain and keep it running.</p>
-          </article>
+    <!-- Services: the cubes reshape for each one -->
+    <section id="services" class="services">
+      <div class="stage">
+        <div class="wide svc">
+          <div>
+            <p class="kicker">Services</p>
+            <h2 class="display">One studio, from idea to live.</h2>
+            <ol class="list" id="list">
+              <li class="on"><span>01</span><div><h3>AI automation</h3><p>Workflows that read, sort and route information so your team does not have to.</p></div></li>
+              <li><span>02</span><div><h3>Business tools</h3><p>Web apps for inventory, procurement, payroll or tickets, with sign-in and access control.</p></div></li>
+              <li><span>03</span><div><h3>Company websites</h3><p>Fast, clear sites that say who you are. Custom code or WordPress.</p></div></li>
+              <li><span>04</span><div><h3>Hosting &amp; upkeep</h3><p>We put it online, connect your domain and keep it running.</p></div></li>
+            </ol>
+          </div>
+          <canvas id="cubes" aria-hidden="true"></canvas>
         </div>
       </div>
     </section>
 
-    <section id="process" class="block alt">
-      <div class="wrap split">
-        <header class="head stick">
-          <p class="eyebrow">Process</p>
-          <h2 class="huge">From manual to <em>automatic.</em></h2>
-          <p class="sub">Four clear steps, and you try a working version early.</p>
-        </header>
-        <ol class="rows">
-          <li class="reveal"><span>01</span><div><h3>Tell us the problem</h3><p>Show us the task that takes too long, or the website you need.</p></div></li>
-          <li class="reveal"><span>02</span><div><h3>We plan it together</h3><p>We agree on what to build and what to do first.</p></div></li>
-          <li class="reveal"><span>03</span><div><h3>You test it</h3><p>You try an early version and tell us what to change.</p></div></li>
-          <li class="reveal"><span>04</span><div><h3>We launch it</h3><p>We put it online, show your team how to use it and fix any problems.</p></div></li>
+    <section id="process" class="process">
+      <div class="wide">
+        <p class="kicker">Process</p>
+        <ol class="steps">
+          <li class="reveal"><span>01</span><h3>Tell us the problem</h3><p>Show us the task that takes too long, or the website you need.</p></li>
+          <li class="reveal"><span>02</span><h3>We plan it together</h3><p>We agree on what to build and what to do first.</p></li>
+          <li class="reveal"><span>03</span><h3>You test it</h3><p>You try an early version and tell us what to change.</p></li>
+          <li class="reveal"><span>04</span><h3>We launch it</h3><p>We put it online, show your team how to use it and fix any problems.</p></li>
         </ol>
       </div>
     </section>
@@ -166,68 +156,53 @@
       </div>
     </section>
 
-    <section id="about" class="block">
-      <div class="wrap">
-        <div class="statement reveal">
-          <p class="eyebrow">About</p>
-          <p class="big">You work with the person who <em>actually builds it.</em></p>
-          <div class="who">
-            <div>
-              <strong>Howell S. Valeros</strong>
-              <span>AI automation developer &amp; web developer</span>
-            </div>
-            <a class="btn light" href="https://howell-portfolio-production.up.railway.app/" target="_blank" rel="noopener">View portfolio <b aria-hidden="true">→</b></a>
-          </div>
+    <!-- Vortex: repeated tasks fall in, then the screen turns white -->
+    <section id="warp" class="warp" data-dark>
+      <div class="stage">
+        <canvas id="vortex" aria-hidden="true"></canvas>
+        <p class="caption" id="cap1">Every task you repeat…</p>
+        <p class="caption" id="cap2">…can run on its own.</p>
+        <div class="flash" id="flash">
+          <p class="kicker">From idea to working software</p>
+          <p class="statement">Less busywork.<br>More business.</p>
         </div>
       </div>
     </section>
 
-    <section id="contact" class="block alt">
-      <div class="wrap contact">
-        <header class="head">
-          <p class="eyebrow">Contact</p>
-          <h2 class="huge">What would you <em>automate</em> first?</h2>
-          <p class="sub">Tell us the task you repeat most, or the website you need.</p>
-          <a class="mail" href="mailto:howellsayson@gmail.com">howellsayson@gmail.com</a>
-          <ul class="reach">
-            <li><span>Phone</span><a href="tel:+639318002681">0931 800 2681</a></li>
-            <li><span>Phone</span><a href="tel:+639949583123">0994 958 3123</a></li>
-            <li><span>Location</span>Quezon City, Metro Manila</li>
-          </ul>
-        </header>
-        <form id="form">
-          <div class="field"><input id="f-name" name="name" required autocomplete="name" placeholder=" "><label for="f-name">Your name</label></div>
-          <div class="field"><input id="f-email" name="email" type="email" required autocomplete="email" placeholder=" "><label for="f-email">Your email</label></div>
-          <div class="field"><textarea id="f-msg" name="message" rows="5" required placeholder=" "></textarea><label for="f-msg">What do you need?</label></div>
-          <button class="btn" type="submit">Send message <b aria-hidden="true">→</b></button>
-          <small id="formNote">This opens your email app with the message ready to send.</small>
-        </form>
+    <section id="contact" class="contact" data-dark>
+      <div class="wide">
+        <p class="kicker">Contact</p>
+        <h2 class="giant">Let's build it.</h2>
+        <div class="contact-grid">
+          <div>
+            <div class="mailrow">
+              <a class="mail" href="mailto:howellsayson@gmail.com">howellsayson@gmail.com</a>
+              <button class="btn solid small" type="button" id="copy" data-copy="howellsayson@gmail.com">Copy email</button>
+            </div>
+            <ul class="reach">
+              <li><span>Phone</span><a href="tel:+639318002681">0931 800 2681</a></li>
+              <li><span>Phone</span><a href="tel:+639949583123">0994 958 3123</a></li>
+              <li><span>Location</span>Quezon City, Metro Manila</li>
+            </ul>
+          </div>
+          <form id="form">
+            <div class="field"><input id="f-name" name="name" required autocomplete="name" placeholder=" "><label for="f-name">Your name</label></div>
+            <div class="field"><input id="f-email" name="email" type="email" required autocomplete="email" placeholder=" "><label for="f-email">Your email</label></div>
+            <div class="field"><textarea id="f-msg" name="message" rows="4" required placeholder=" "></textarea><label for="f-msg">What do you need?</label></div>
+            <button class="btn solid" type="submit">Send message <b aria-hidden="true">→</b></button>
+            <small>This opens your email app with the message ready to send.</small>
+          </form>
+        </div>
+        <footer>
+          <a href="#home" class="brand" aria-label="Hartwell Digital, back to top">
+            <img class="mark" src="img/mark-dark.svg" alt="" width="164" height="186">
+            <img class="word" src="img/wordmark-dark.png" alt="" width="334" height="127">
+          </a>
+          <p>© <span id="year"></span> Hartwell Digital</p>
+        </footer>
       </div>
     </section>
   </main>
-
-  <footer>
-    <div class="wrap">
-      <div class="cta">
-        <p>Less busywork starts with <em>one message.</em></p>
-        <a href="#contact" class="btn light">Start a project <b aria-hidden="true">→</b></a>
-      </div>
-      <div class="foot">
-        <a href="#top" class="brand" aria-label="Hartwell Digital, back to top">
-          <img class="mark" src="img/mark-dark.svg" alt="" width="164" height="186">
-          <img class="word" src="img/wordmark-dark.png" alt="" width="334" height="127">
-        </a>
-        <nav aria-label="Footer">
-          <a href="#services">Services</a>
-          <a href="#process">Process</a>
-          <a href="#work">Work</a>
-          <a href="#about">About</a>
-          <a href="#contact">Contact</a>
-        </nav>
-      </div>
-      <p class="legal">© <span id="year"></span> Hartwell Digital</p>
-    </div>
-  </footer>
 
   <script src="script.js"></script>
 </body>
